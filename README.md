@@ -1,237 +1,105 @@
 # Fantasy Sentiment Terminal
 
-Fantasy Sentiment Terminal analyzes Reddit fantasy-football discussion to show which players are drawing attention, how fans feel about them, and how Reddit voting shapes the conversation.
+A local dashboard for player sentiment in public fantasy football discussions on Bluesky. Select a player to see the posts and replies behind a ranking, the parent text when available, and the difference between ordinary and like-weighted sentiment.
 
-Explore discussion snapshots through a dashboard of player rankings, positive and negative highlights, waiver interest, and team sentiment. Open a player to inspect the comments behind their scores, including the context used to identify the player and interpret the comment.
+## Quick start
 
-The app runs locally with an ASP.NET Core API, a Next.js frontend, and PostgreSQL. Bundled JSON datasets let you analyze collected Reddit discussions without Reddit credentials.
+Use the .NET 10 SDK specified by `global.json`, PostgreSQL 17 (or Docker Desktop), and Node.js 24 with pnpm 11.19.0. Collection uses the public Bluesky AppView and requires no account or API key.
 
-## Features
-
-- **Discussion rankings:** compare players by discussion impact, mention count, waiver interest, and drop, sit, or sell activity.
-- **Sentiment highlights:** see the players with the strongest positive and negative impact, alongside influential comments and their source threads.
-- **Player analysis:** inspect sentiment, voting effects, fantasy actions, sample confidence, and the comments contributing to each result.
-- **Context-aware attribution:** resolve player aliases and use reply chains and thread titles to interpret comments that refer to a player indirectly.
-- **Sentiment coverage:** distinguish scored opinions from mentions that lack enough context or confidence for a sentiment score.
-- **Team summaries:** explore team-level discussion and follow links to individual players.
-
-## Quick Start
-
-Install the .NET 10 SDK, Docker Desktop, Node.js, and pnpm. Start Docker Desktop before running the database.
-
-From the repository root, create the local configuration and start PostgreSQL:
+From the project root, create the configuration once. If these files already exist, keep your settings.
 
 ```powershell
-Copy-Item .env.example .env
-Copy-Item frontend/.env.example frontend/.env.local
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+if (!(Test-Path frontend/.env.local)) { Copy-Item frontend/.env.example frontend/.env.local }
+```
+
+Set the same local password in `FANTASY_POSTGRES_PASSWORD` and the `Password` field of `DATABASE_URL` in `.env`. The example uses a **new database** called `fantasy_bluesky` on host port `55433` with a separate Docker volume. This version starts a new EF migration history. Keep previous databases and volumes separate. Startup checks for an incompatible migration history and stops without converting those records.
+
+```powershell
 docker compose up -d postgres
+dotnet restore backend/FantasySentiment.slnx
+dotnet run --project backend/FantasySentiment.Api
 ```
 
-Run the backend:
+With an existing PostgreSQL installation, create an empty database for this project and set `DATABASE_URL` accordingly. Skip the Compose command.
+
+In a second terminal, start the dashboard.
 
 ```powershell
-cd backend
-dotnet restore .\FantasySentiment.slnx
-dotnet run --project .\FantasySentiment.Api\FantasySentiment.Api.csproj
-```
-
-On startup, the API applies database migrations, seeds NFL players and aliases, and processes the configured dataset if it has not already been processed.
-
-In a second terminal, start the frontend from the repository root:
-
-```powershell
-cd frontend
-pnpm install
+Set-Location frontend
+pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open the dashboard at [localhost:3000](http://localhost:3000). The API health endpoint is [localhost:5044/api/health](http://localhost:5044/api/health).
+Open [the dashboard](http://localhost:3000) or [the API health endpoint](http://localhost:5044/api/health). On first development startup the API migrates the database, seeds players and aliases, then collects the configured sample. Startup waits for this work. Subsequent launches reuse a complete snapshot.
 
-If frontend dependencies are installed but `pnpm` is unavailable in PowerShell, run `.\dev.ps1` from `frontend/`.
+## Collect and inspect a sample
 
-## Data and Processing
-
-Datasets live in [`backend/FantasySentiment.Api/SeedData/Snapshots/`](backend/FantasySentiment.Api/SeedData/Snapshots). Each JSON file contains snapshot metadata, source posts, comments, reply relationships, and Reddit scores.
-
-| Dataset key | Contents |
-| --- | --- |
-| `2026-week2-reddit-sample` | Manually collected comments from three Week 2 game and postgame threads. Selected by `.env.example`. |
-| `2026-combined-real-handpicked` | Collected Reddit samples spanning Weeks 1-3. Selected by `appsettings.Development.json` when no environment override is set. |
-| `2026-week-4` | Synthetic discussion data for exploring the app. |
-
-To use the combined dataset, set this value in the root `.env` file and restart the backend:
-
-```env
-SNAPSHOT_DEFAULT_KEY=2026-combined-real-handpicked
-```
-
-The processor imports the discussion, resolves player references, analyzes sentiment and fantasy actions, and builds player aggregates. Mentions with insufficient attribution or semantic confidence count toward discussion volume but are excluded from sentiment and impact calculations.
-
-To process a dataset manually:
-
-```http
-POST /api/snapshots/2026-combined-real-handpicked/process
-```
-
-Processing replaces that snapshot's imported data and aggregates, so reprocessing does not duplicate its results. Use `?skipIfProcessed=true` to retain an already completed snapshot. The startup processor uses this option automatically.
-
-The dashboard uses the configured dataset once it has been processed, falling back to the latest completed snapshot if needed. To view a specific one, use a URL such as `http://localhost:3000/?snapshot=2026-combined-real-handpicked`.
-
-These datasets are collected samples of Reddit discussion. The combined dataset spans multiple weeks; its results describe the included comments. Timestamps in the Week 2 sample are fixed metadata because original comment timestamps were not collected.
-
-## Understanding the Scores
-
-The analyzer combines VADER sentiment with fantasy-football language rules and player-specific context. A comment such as "CMC looked great but Purdy was awful" can produce separate sentiment for each player. Fantasy actions such as Add, Drop, Start, Sit, Buy, Sell, and Hold are tracked alongside discussion signals such as injury concerns.
-
-The formulas below use scored player mentions. Mentions without enough evidence for sentiment remain visible as mention-only records. Sentiment coverage reports the share of a player's mentions that received a score, and sample confidence helps indicate how much evidence supports the result. A player with no scored mentions is shown as having insufficient sentiment evidence.
-
-### Sentiment and Community Sentiment
-
-**Sentiment Score** gives every scored mention equal influence:
-
-```text
-SentimentScore = average(FinalSentimentScore)
-```
-
-**Community Sentiment** weights those opinions by the displayed Reddit score of each comment:
-
-```text
-CommunitySentiment = sum(FinalSentimentScore * VoteWeight) / sum(VoteWeight)
-```
-
-Both scores range from `-1` to `+1`. Negative values indicate negative sentiment, positive values indicate positive sentiment, and values near zero indicate neutral or mixed discussion.
-
-### Reddit Vote Weight
-
-Positive Reddit scores increase influence logarithmically, with diminishing returns. Negative Reddit scores reduce a comment's influence without reversing its sentiment. The default weights are:
-
-```text
-score 0 or 1: weight = 1
-score > 1:   weight = clamp(1 + ln(score) / 2.0, 1, 6)
-score < 0:   weight = clamp(1 / sqrt(1 + abs(score)), 0.10, 1)
-```
-
-The source value is Reddit's displayed comment score. It does not represent a separate count of upvotes or downvotes.
-
-**Voting Effect** shows how weighting changes the result:
-
-```text
-VotingEffect = CommunitySentiment - SentimentScore
-```
-
-A positive value means voting shifts sentiment upward; a negative value means it shifts sentiment downward.
-
-### Discussion Impact and Share
-
-**Discussion Impact** measures the amount of sentiment-bearing discussion around a player. It combines the magnitude of positive and negative contributions:
-
-```text
-PositiveImpact = sum(max(FinalSentimentScore * VoteWeight, 0))
-NegativeImpact = sum(min(FinalSentimentScore * VoteWeight, 0))
-DiscussionImpact = PositiveImpact + abs(NegativeImpact)
-```
-
-A high impact score can come from praise, criticism, or both. The dashboard shows each player's impact rank and percentile within the selected snapshot.
-
-**Discussion Share** is the player's share of all detected player mentions, including mention-only records:
-
-```text
-DiscussionShare = PlayerMentionCount / TotalPlayerMentionsInSnapshot
-```
-
-For an individual scored comment, its contribution to the player's Community Sentiment is:
-
-```text
-CommunityContribution = (FinalSentimentScore * VoteWeight) / TotalScoredVoteWeightForPlayer
-```
-
-These contributions sum to the player's Community Sentiment, subject to rounding.
-
-## Configuration
-
-The backend loads `.env` from the repository root. Environment overrides take precedence over application JSON settings. The frontend reads `frontend/.env.local`.
-
-The root `.env.example` includes these settings:
-
-```env
-SNAPSHOT_DEFAULT_KEY=2026-week2-reddit-sample
-SNAPSHOT_PROCESS_ON_STARTUP=true
-SNAPSHOT_FIXTURE_DIRECTORY=SeedData/Snapshots
-SENTIMENT_MODE=Vader
-DASHBOARD_HIGHLIGHT_MINIMUM_MENTIONS=5
-DASHBOARD_HIGHLIGHT_MINIMUM_SAMPLE_STRENGTH=0.25
-DASHBOARD_HIGHLIGHT_EXCLUDE_LOW_CONFIDENCE=true
-DASHBOARD_HIGHLIGHT_COMMENT_EXCERPT_LENGTH=190
-```
-
-Highlight thresholds determine which players have enough evidence to appear in the positive and negative cards. `SENTIMENT_MODE=RuleBased` selects the lightweight rule-based analyzer; unrecognized values use VADER.
-
-Set the frontend API address in `frontend/.env.local`:
-
-```env
-NEXT_PUBLIC_API_BASE_URL=http://localhost:5044
-```
-
-PostgreSQL uses host port `55432` and container port `5432`. If you change database credentials or ports, keep `DATABASE_URL` and the `FANTASY_POSTGRES_*` settings consistent. Keep local `.env` files uncommitted.
-
-## Project Structure
-
-| Path | Purpose |
-| --- | --- |
-| `backend/FantasySentiment.Api/` | .NET 10 API, EF Core models and migrations, discussion processing, and analytics. |
-| `backend/FantasySentiment.Api/SeedData/` | Player data, language rules, and discussion datasets. |
-| `backend/FantasySentiment.Tests/` | Tests for attribution, sentiment, processing, aggregation, and benchmark samples. |
-| `frontend/` | Next.js, React, and TypeScript dashboard. |
-| `docker-compose.yml` | Local PostgreSQL service and persistent data volume. |
-| `scripts/clean.ps1` | Development cache and build-output cleanup. |
-
-## API
-
-Use a dataset key or `latest` for `{key}` in snapshot read endpoints.
-
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| GET | `/api/health` | API status and active configuration. |
-| GET | `/api/snapshots` | List available snapshots. |
-| GET | `/api/snapshots/{key}` | Snapshot metadata and processing totals. |
-| POST | `/api/snapshots/{key}/process` | Import and analyze a dataset by its key. |
-| GET | `/api/snapshots/{key}/highlights` | Positive and negative player highlights. |
-| GET | `/api/snapshots/{key}/players?sort=impact&limit=10` | Ranked player summaries. |
-| GET | `/api/snapshots/{key}/players/{id}` | Player detail and score explanations. |
-| GET | `/api/snapshots/{key}/players/{id}/mentions` | Paginated player mentions. |
-| GET | `/api/snapshots/{key}/teams` | Team summaries. |
-| GET | `/api/snapshots/{key}/teams/{team}` | Team detail. |
-| GET | `/api/search?q={name}` | Player search. |
-
-Player rankings support `impact`, `positive`, `negative`, `waivers`, `panic`, and `most-discussed` sorting. The mentions endpoint accepts `disposition`, `sort`, `page`, and `pageSize` query parameters.
-
-## Development
-
-Run backend checks from the repository root:
+Select **Refresh Bluesky sample** on the dashboard, or use the same endpoint from PowerShell.
 
 ```powershell
-dotnet build .\backend\FantasySentiment.Api\FantasySentiment.Api.csproj
-dotnet test .\backend\FantasySentiment.Tests\FantasySentiment.Tests.csproj
+$api = "http://localhost:5044/api/snapshots/bluesky"
+Invoke-RestMethod -Method Post -Uri "$api/process"
+Invoke-RestMethod -Uri "$api/players?sort=impact&limit=10"
 ```
 
-Run frontend checks:
+Each successful refresh **replaces** the current `bluesky` snapshot. Collection runs on demand. A feed provides a limited sample of recent discussion, so refreshing does not build a continuous archive. The dashboard reports the processing timestamp in UTC. Season and week fields for live samples use the ISO calendar.
+
+### Public feeds
+
+The `Bluesky.Feeds` map in [appsettings.json](backend/FantasySentiment.Api/appsettings.json) pairs display names with canonical AT URIs. The six defaults are [NFL/Fantasy Football](https://bsky.app/profile/shanephallam.draftcountdown.com/feed/aaabrt7bwxtjo), [Fantasy Football Players](https://bsky.app/profile/kentweyrauch.com/feed/aaacy3ccmerxy), [Fantasy Football](https://bsky.app/profile/josephmamone.hashtagfs.com/feed/fantasyfootball), [Fantasy Football Talk](https://bsky.app/profile/jpettice.bsky.social/feed/aaahqdlzmgr6g), [Fantasy Football Creators](https://bsky.app/profile/kentweyrauch.com/feed/aaaccahvous7c) and [NFL+](https://bsky.app/profile/parkermolloy.com/feed/aaai44jkavvrs).
+
+The collector calls `app.bsky.feed.getFeed` with the feed URI and opaque pagination cursor. It expands conversations with `app.bsky.feed.getPostThread`, sharing the thread budget across feeds. Both requests use `https://public.api.bsky.app/xrpc/`. See the [Bluesky feed guide](https://bsky.network/docs/tutorials/viewing-feeds/) and [HTTP API reference](https://endpoints.bsky.app/).
+
+| Root environment variable | Default | Effect |
+| --- | ---: | --- |
+| `BLUESKY_LOOKBACK_HOURS` | 72 | Only include text created within this many hours, from 1 to 720. |
+| `BLUESKY_PAGE_SIZE` | 25 | Requested items per feed page, from 1 to 100. |
+| `BLUESKY_MAX_PAGES` | 1 | Page limit per feed, from 1 to 50. |
+| `BLUESKY_MAX_THREADS` | 12 | Conversation expansion limit for the entire run, from 0 to 500. Zero keeps only feed items and their embedded context. |
+| `BLUESKY_REPLY_DEPTH` | 3 | Reply depth for expanded threads, from 1 to 10. |
+
+The time window is a filter. Feed ordering, page limits, missing parents and thread truncation can reduce coverage. Each unique AT post URI counts once across feeds, reposts and replies. The first feed that surfaces a conversation supplies its dashboard label. A missing parent cannot supply a player attribution. The API stores the post URI, text, time, likes and available reply links.
+
+If a page or thread fails, a usable sample is labeled partial. Rate limiting or an empty collection ends the request before existing records are replaced. Check the API logs for counts and feed errors. When first collection fails, the dashboard offers a retry.
+
+## Reading the results
+
+1. The snapshot processor resolves player names and aliases, then uses reply context for indirect references. It evaluates each player separately with VADER and football language rules.
+2. Target confidence must reach 0.50 and semantic confidence must reach 0.45. A mention below either threshold still counts toward discussion volume and detected fantasy actions.
+3. Sentiment averages scored mentions. Community sentiment weights each scored mention by its post’s like count. Zero or one like gives weight 1. Higher counts use `min(6, 1 + ln(likes) / 2)` by default. Like effect is the weighted average minus the ordinary average.
+4. Discussion impact sums the absolute weighted contributions. Net impact adds signed contributions. Coverage reports the fraction of mentions scored and sample confidence reflects count and total weight.
+
+News, links, promotions and analyst posts are included. Likes measure engagement and do not establish agreement. Check individual source posts before treating the scores as representative of fantasy managers.
+
+## Offline mode and testing
+
+Set `SNAPSHOT_DEFAULT_KEY=2026-week-4` for the bundled synthetic sample. Set `SNAPSHOT_PROCESS_ON_STARTUP=false` to require manual imports. To load the sample alongside live data, send `POST /api/snapshots/2026-week-4/process` and open [the synthetic view](http://localhost:3000/?snapshot=2026-week-4).
 
 ```powershell
-cd frontend
+dotnet test backend/FantasySentiment.Tests
+Set-Location frontend
 pnpm typecheck
 pnpm build
 ```
 
-EF Core migrations live in `backend/FantasySentiment.Api/Data/Migrations/` and are applied automatically on API startup. With `dotnet-ef` installed, you can also apply them from the repository root:
+Backend tests mock the public API and use EF Core in memory. Historical hand-labeled fixtures are confined to language regression testing. They cannot establish Bluesky accuracy. Generated benchmark reports live under `artifacts/benchmark/`.
 
-```powershell
-dotnet ef database update --project .\backend\FantasySentiment.Api\FantasySentiment.Api.csproj --startup-project .\backend\FantasySentiment.Api\FantasySentiment.Api.csproj
-```
+## API
 
-To remove generated build output and caches, run:
+Use `bluesky`, an offline fixture key or `latest` for reads. The latest endpoint prefers a completed configured default.
 
-```powershell
-.\scripts\clean.ps1
-```
+| Method | Path | Returns |
+| --- | --- | --- |
+| GET | `/api/snapshots` | Available samples |
+| GET | `/api/snapshots/{key}` | Processing time and counts |
+| POST | `/api/snapshots/{key}/process` | Refreshed sample, or reuse with `?skipIfProcessed=true` |
+| GET | `/api/snapshots/{key}/highlights` | Positive and negative highlights |
+| GET | `/api/snapshots/{key}/players` | Rankings by impact, mentions, waiver activity and other sorts |
+| GET | `/api/snapshots/{key}/players/{id}` | Player details and influential posts |
+| GET | `/api/snapshots/{key}/players/{id}/mentions` | Evidence by disposition, sort, page and page size |
+| GET | `/api/snapshots/{key}/teams` | Team summaries |
+| GET | `/api/snapshots/{key}/teams/{team}` | Team details |
+| GET | `/api/players?search=CMC` | Roster search |
 
-The cleanup preserves source files, datasets, migrations, local configuration, PostgreSQL data, and canonical benchmark reports. Add `-Full` to also remove frontend dependencies, then run `pnpm install` before starting the frontend again.
+Mention sorting accepts `influence`, `likes` and `confidence`. Post evidence includes `sourceId`, `feedName`, `likeCount` and `likeWeight`. The API uses `totalPosts` for conversation groups and `totalComments` for the text posts and replies analyzed.

@@ -17,7 +17,7 @@ namespace FantasySentiment.Api.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.4")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -82,10 +82,94 @@ namespace FantasySentiment.Api.Data.Migrations
 
                     b.HasIndex("ProcessedAt");
 
-                    b.HasIndex("Season", "Week")
-                        .IsUnique();
+                    b.HasIndex("Season", "Week");
 
                     b.ToTable("AnalysisSnapshots");
+                });
+
+            modelBuilder.Entity("FantasySentiment.Api.Domain.DiscussionComment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("LikeCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ParentSourceId")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<int>("PostId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SourceId")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("PostId", "SourceId")
+                        .IsUnique();
+
+                    b.ToTable("DiscussionComments");
+                });
+
+            modelBuilder.Entity("FantasySentiment.Api.Domain.DiscussionThread", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CommentCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FeedName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<int?>("SnapshotId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SourceId")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("SnapshotId");
+
+                    b.HasIndex("SnapshotId", "SourceId")
+                        .IsUnique();
+
+                    b.ToTable("DiscussionThreads");
                 });
 
             modelBuilder.Entity("FantasySentiment.Api.Domain.Player", b =>
@@ -180,13 +264,13 @@ namespace FantasySentiment.Api.Data.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
 
-                    b.Property<double>("FantasyAdjustment")
-                        .HasColumnType("double precision");
-
                     b.Property<string>("FantasyActions")
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
+
+                    b.Property<double>("FantasyAdjustment")
+                        .HasColumnType("double precision");
 
                     b.Property<double>("FinalSentimentScore")
                         .HasColumnType("double precision");
@@ -195,6 +279,12 @@ namespace FantasySentiment.Api.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
+
+                    b.Property<int>("LikeCount")
+                        .HasColumnType("integer");
+
+                    b.Property<double>("LikeWeight")
+                        .HasColumnType("double precision");
 
                     b.Property<string>("MatchedAlias")
                         .IsRequired()
@@ -210,10 +300,10 @@ namespace FantasySentiment.Api.Data.Migrations
                     b.Property<double>("RawSentimentScore")
                         .HasColumnType("double precision");
 
-                    b.Property<int>("RedditScore")
-                        .HasColumnType("integer");
-
                     b.Property<double>("RuleBasedSentimentScore")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("SemanticConfidence")
                         .HasColumnType("double precision");
 
                     b.Property<string>("SentimentAnalyzer")
@@ -238,9 +328,6 @@ namespace FantasySentiment.Api.Data.Migrations
                     b.Property<double>("SentimentScore")
                         .HasColumnType("double precision");
 
-                    b.Property<double>("SemanticConfidence")
-                        .HasColumnType("double precision");
-
                     b.Property<int?>("SnapshotId")
                         .HasColumnType("integer");
 
@@ -257,9 +344,6 @@ namespace FantasySentiment.Api.Data.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
-                    b.Property<double>("VoteWeight")
-                        .HasColumnType("double precision");
-
                     b.Property<double>("WeightedSentimentContribution")
                         .HasColumnType("double precision");
 
@@ -271,10 +355,10 @@ namespace FantasySentiment.Api.Data.Migrations
 
                     b.HasIndex("CreatedAt");
 
+                    b.HasIndex("SnapshotId");
+
                     b.HasIndex("PlayerId", "CommentId")
                         .IsUnique();
-
-                    b.HasIndex("SnapshotId");
 
                     b.ToTable("PlayerMentions");
                 });
@@ -290,7 +374,7 @@ namespace FantasySentiment.Api.Data.Migrations
                     b.Property<int>("AddCount")
                         .HasColumnType("integer");
 
-                    b.Property<double>("AverageVoteWeight")
+                    b.Property<double>("AverageLikeWeight")
                         .HasColumnType("double precision");
 
                     b.Property<int>("BuyCount")
@@ -352,10 +436,10 @@ namespace FantasySentiment.Api.Data.Migrations
                     b.Property<int>("SellCount")
                         .HasColumnType("integer");
 
-                    b.Property<double>("SentimentScore")
+                    b.Property<double>("SentimentCoverage")
                         .HasColumnType("double precision");
 
-                    b.Property<double>("SentimentCoverage")
+                    b.Property<double>("SentimentScore")
                         .HasColumnType("double precision");
 
                     b.Property<int>("SitCount")
@@ -364,142 +448,17 @@ namespace FantasySentiment.Api.Data.Migrations
                     b.Property<int>("StartCount")
                         .HasColumnType("integer");
 
-                    b.Property<int>("TotalRedditScore")
-                        .HasColumnType("integer");
-
-                    b.Property<double>("TotalVoteWeight")
+                    b.Property<double>("TotalLikeWeight")
                         .HasColumnType("double precision");
+
+                    b.Property<int>("TotalLikes")
+                        .HasColumnType("integer");
 
                     b.HasKey("PlayerId", "Timestamp");
 
                     b.HasIndex("Timestamp");
 
                     b.ToTable("PlayerSnapshots");
-                });
-
-            modelBuilder.Entity("FantasySentiment.Api.Domain.RedditComment", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Body")
-                        .IsRequired()
-                        .HasMaxLength(4000)
-                        .HasColumnType("character varying(4000)");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("ParentRedditId")
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
-
-                    b.Property<int>("PostId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("RedditId")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
-
-                    b.Property<int>("Score")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CreatedAt");
-
-                    b.HasIndex("PostId");
-
-                    b.HasIndex("RedditId")
-                        .IsUnique();
-
-                    b.ToTable("RedditComments");
-                });
-
-            modelBuilder.Entity("FantasySentiment.Api.Domain.RedditPost", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("AnalysisStatus")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
-
-                    b.Property<string>("AnalysisStatusReason")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.Property<int>("CommentCount")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTimeOffset?>("LastAnalyzedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("LastAnalyzedCommentCount")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTimeOffset>("LastObservedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTimeOffset?>("LastObservedCommentCountAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("PostType")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
-
-                    b.Property<int>("PreviousCommentCount")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("RedditId")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
-
-                    b.Property<int>("Score")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("SnapshotId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Subreddit")
-                        .IsRequired()
-                        .HasMaxLength(80)
-                        .HasColumnType("character varying(80)");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(400)
-                        .HasColumnType("character varying(400)");
-
-                    b.Property<string>("Url")
-                        .HasMaxLength(600)
-                        .HasColumnType("character varying(600)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("AnalysisStatus");
-
-                    b.HasIndex("CreatedAt");
-
-                    b.HasIndex("RedditId")
-                        .IsUnique();
-
-                    b.HasIndex("SnapshotId");
-
-                    b.ToTable("RedditPosts");
                 });
 
             modelBuilder.Entity("FantasySentiment.Api.Domain.SnapshotPlayerAggregate", b =>
@@ -513,7 +472,7 @@ namespace FantasySentiment.Api.Data.Migrations
                     b.Property<int>("AddCount")
                         .HasColumnType("integer");
 
-                    b.Property<double>("AverageVoteWeight")
+                    b.Property<double>("AverageLikeWeight")
                         .HasColumnType("double precision");
 
                     b.Property<int>("BuyCount")
@@ -569,11 +528,11 @@ namespace FantasySentiment.Api.Data.Migrations
                     b.Property<int>("PanicCount")
                         .HasColumnType("integer");
 
-                    b.Property<double>("PositiveImpact")
-                        .HasColumnType("double precision");
-
                     b.Property<int>("PositiveCount")
                         .HasColumnType("integer");
+
+                    b.Property<double>("PositiveImpact")
+                        .HasColumnType("double precision");
 
                     b.Property<double>("RawSentimentScore")
                         .HasColumnType("double precision");
@@ -587,10 +546,10 @@ namespace FantasySentiment.Api.Data.Migrations
                     b.Property<int>("SellCount")
                         .HasColumnType("integer");
 
-                    b.Property<double>("SentimentScore")
+                    b.Property<double>("SentimentCoverage")
                         .HasColumnType("double precision");
 
-                    b.Property<double>("SentimentCoverage")
+                    b.Property<double>("SentimentScore")
                         .HasColumnType("double precision");
 
                     b.Property<int>("SitCount")
@@ -599,11 +558,11 @@ namespace FantasySentiment.Api.Data.Migrations
                     b.Property<int>("StartCount")
                         .HasColumnType("integer");
 
-                    b.Property<int>("TotalRedditScore")
-                        .HasColumnType("integer");
-
-                    b.Property<double>("TotalVoteWeight")
+                    b.Property<double>("TotalLikeWeight")
                         .HasColumnType("double precision");
+
+                    b.Property<int>("TotalLikes")
+                        .HasColumnType("integer");
 
                     b.HasKey("SnapshotId", "PlayerId");
 
@@ -614,6 +573,27 @@ namespace FantasySentiment.Api.Data.Migrations
                     b.HasIndex("PositiveImpact");
 
                     b.ToTable("SnapshotPlayerAggregates");
+                });
+
+            modelBuilder.Entity("FantasySentiment.Api.Domain.DiscussionComment", b =>
+                {
+                    b.HasOne("FantasySentiment.Api.Domain.DiscussionThread", "Post")
+                        .WithMany("Comments")
+                        .HasForeignKey("PostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Post");
+                });
+
+            modelBuilder.Entity("FantasySentiment.Api.Domain.DiscussionThread", b =>
+                {
+                    b.HasOne("FantasySentiment.Api.Domain.AnalysisSnapshot", "Snapshot")
+                        .WithMany("Posts")
+                        .HasForeignKey("SnapshotId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Snapshot");
                 });
 
             modelBuilder.Entity("FantasySentiment.Api.Domain.PlayerAlias", b =>
@@ -629,12 +609,7 @@ namespace FantasySentiment.Api.Data.Migrations
 
             modelBuilder.Entity("FantasySentiment.Api.Domain.PlayerMention", b =>
                 {
-                    b.HasOne("FantasySentiment.Api.Domain.AnalysisSnapshot", "Snapshot")
-                        .WithMany()
-                        .HasForeignKey("SnapshotId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.HasOne("FantasySentiment.Api.Domain.RedditComment", "Comment")
+                    b.HasOne("FantasySentiment.Api.Domain.DiscussionComment", "Comment")
                         .WithMany("PlayerMentions")
                         .HasForeignKey("CommentId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -645,6 +620,11 @@ namespace FantasySentiment.Api.Data.Migrations
                         .HasForeignKey("PlayerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("FantasySentiment.Api.Domain.AnalysisSnapshot", "Snapshot")
+                        .WithMany()
+                        .HasForeignKey("SnapshotId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Comment");
 
@@ -662,41 +642,6 @@ namespace FantasySentiment.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Player");
-                });
-
-            modelBuilder.Entity("FantasySentiment.Api.Domain.RedditComment", b =>
-                {
-                    b.HasOne("FantasySentiment.Api.Domain.RedditPost", "Post")
-                        .WithMany("Comments")
-                        .HasForeignKey("PostId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Post");
-                });
-
-            modelBuilder.Entity("FantasySentiment.Api.Domain.Player", b =>
-                {
-                    b.Navigation("Aliases");
-
-                    b.Navigation("Mentions");
-
-                    b.Navigation("Snapshots");
-                });
-
-            modelBuilder.Entity("FantasySentiment.Api.Domain.RedditComment", b =>
-                {
-                    b.Navigation("PlayerMentions");
-                });
-
-            modelBuilder.Entity("FantasySentiment.Api.Domain.RedditPost", b =>
-                {
-                    b.HasOne("FantasySentiment.Api.Domain.AnalysisSnapshot", "Snapshot")
-                        .WithMany("Posts")
-                        .HasForeignKey("SnapshotId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.Navigation("Snapshot");
                 });
 
             modelBuilder.Entity("FantasySentiment.Api.Domain.SnapshotPlayerAggregate", b =>
@@ -725,9 +670,23 @@ namespace FantasySentiment.Api.Data.Migrations
                     b.Navigation("Posts");
                 });
 
-            modelBuilder.Entity("FantasySentiment.Api.Domain.RedditPost", b =>
+            modelBuilder.Entity("FantasySentiment.Api.Domain.DiscussionComment", b =>
+                {
+                    b.Navigation("PlayerMentions");
+                });
+
+            modelBuilder.Entity("FantasySentiment.Api.Domain.DiscussionThread", b =>
                 {
                     b.Navigation("Comments");
+                });
+
+            modelBuilder.Entity("FantasySentiment.Api.Domain.Player", b =>
+                {
+                    b.Navigation("Aliases");
+
+                    b.Navigation("Mentions");
+
+                    b.Navigation("Snapshots");
                 });
 #pragma warning restore 612, 618
         }

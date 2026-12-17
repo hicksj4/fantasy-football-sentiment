@@ -15,9 +15,7 @@ internal sealed class BenchmarkThreadMetadata
 {
     public string Name { get; set; } = string.Empty;
     public string Type { get; set; } = string.Empty;
-    public string Subreddit { get; set; } = "fantasyfootball";
     public string DatasetSplit { get; set; } = "Development";
-    public string? SourceFile { get; set; }
 }
 
 internal sealed class BenchmarkPlayerSeed
@@ -41,7 +39,6 @@ internal sealed class BenchmarkComment
 {
     public string Id { get; set; } = string.Empty;
     public string? ParentId { get; set; }
-    public int RedditScore { get; set; }
     public string Body { get; set; } = string.Empty;
     public BenchmarkExpected Expected { get; set; } = new();
     public string DatasetSplit { get; set; } = "Development";

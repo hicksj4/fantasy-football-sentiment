@@ -1,7 +1,6 @@
 using FantasySentiment.Api.Data;
 using FantasySentiment.Api.Domain;
 using FantasySentiment.Api.Options;
-using FantasySentiment.Api.Providers;
 using FantasySentiment.Api.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -268,9 +267,9 @@ public sealed class AnalyticsLogicTests
     }
 
     [Fact]
-    public void VoteWeight_UsesBoundedDiminishingReturns()
+    public void LikeWeight_UsesBoundedDiminishingReturns()
     {
-        var calculator = new VoteWeightCalculator();
+        var calculator = new LikeWeightCalculator();
 
         var zero = calculator.Calculate(0);
         var one = calculator.Calculate(1);
@@ -288,7 +287,7 @@ public sealed class AnalyticsLogicTests
         Assert.True(hundred > ten);
         Assert.True(thousand > hundred);
         Assert.True(thousand < hundred * 1.5);
-        Assert.InRange(negative, 0.10, 0.25);
+        Assert.Equal(zero, negative);
         Assert.Equal(6, extreme);
     }
 
@@ -302,111 +301,6 @@ public sealed class AnalyticsLogicTests
     }
 
     [Fact]
-    public void RedditPostAnalysisDecider_UsesThresholdsAndPostTypes()
-    {
-        var now = DateTimeOffset.UtcNow;
-        var decider = new RedditPostAnalysisDecider(Options.Create(new RedditAnalysisOptions()));
-
-        var quiet = decider.Decide(Post("p1", "First look at sleeper rankings", now.AddMinutes(-20), 39, 20), now);
-        var scored = decider.Decide(Post("p2", "Sleeper rankings", now.AddMinutes(-20), 40, 50), now);
-        var normal = decider.Decide(Post("p3", "Waiver reactions", now.AddMinutes(-20), 100, 5), now);
-        var news = decider.Decide(Post("p4", "Injury update: starter questionable", now.AddMinutes(-20), 30, 3), now);
-
-        Assert.Equal(RedditAnalysisStatuses.Collecting, quiet.Status);
-        Assert.Equal(RedditPostTypes.Normal, quiet.PostType);
-        Assert.Equal(RedditAnalysisStatuses.ReadyForAnalysis, scored.Status);
-        Assert.Equal(RedditAnalysisStatuses.ReadyForAnalysis, normal.Status);
-        Assert.Equal(RedditPostTypes.ImportantNews, news.PostType);
-        Assert.Equal(RedditAnalysisStatuses.ReadyForAnalysis, news.Status);
-    }
-
-    [Fact]
-    public void RedditPostAnalysisDecider_WaitsForGameThreadCooldown()
-    {
-        var now = DateTimeOffset.UtcNow;
-        var decider = new RedditPostAnalysisDecider(Options.Create(new RedditAnalysisOptions()));
-        var active = Post("p1", "GAME THREAD: Sunday chaos", now.AddHours(-4), 6067, 230);
-        active.PreviousCommentCount = 6040;
-        active.LastObservedAt = now;
-        active.LastObservedCommentCountAt = now.AddMinutes(-20);
-
-        var decision = decider.Decide(active, now);
-
-        Assert.Equal(RedditPostTypes.GameThread, decision.PostType);
-        Assert.Equal(RedditAnalysisStatuses.Collecting, decision.Status);
-        Assert.Contains("game still active", decision.Reason);
-
-        active.PreviousCommentCount = 6061;
-        decision = decider.Decide(active, now);
-
-        Assert.Equal(RedditAnalysisStatuses.ReadyForAnalysis, decision.Status);
-        Assert.Contains("game activity cooled", decision.Reason);
-    }
-
-    [Fact]
-    public void RedditPostAnalysisDecider_UsesIncrementalThresholdAfterAnalysis()
-    {
-        var now = DateTimeOffset.UtcNow;
-        var decider = new RedditPostAnalysisDecider(Options.Create(new RedditAnalysisOptions
-        {
-            IncrementalMinimumNewComments = 2
-        }));
-        var post = Post("p1", "Waiver reactions", now.AddHours(-1), 101, 20);
-        post.LastAnalyzedAt = now.AddMinutes(-10);
-        post.LastAnalyzedCommentCount = 100;
-
-        var oneNewComment = decider.Decide(post, now);
-        post.CommentCount = 102;
-        var twoNewComments = decider.Decide(post, now);
-
-        Assert.Equal(RedditAnalysisStatuses.Analyzed, oneNewComment.Status);
-        Assert.Equal(RedditAnalysisStatuses.ReadyForAnalysis, twoNewComments.Status);
-    }
-
-    [Fact]
-    public async Task RedditIngestion_AnalyzesOnlyNewOrChangedCommentsOnIncrementalRun()
-    {
-        var options = new DbContextOptionsBuilder<FantasySentimentDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
-            .Options;
-
-        await using var db = new FantasySentimentDbContext(options);
-        db.Players.Add(new Player
-        {
-            Name = "Garrett Wilson",
-            Team = "NYJ",
-            Position = "WR",
-            Aliases = [new PlayerAlias { Alias = "Garrett Wilson" }]
-        });
-        await db.SaveChangesAsync();
-
-        var provider = new IncrementalRedditDataProvider();
-        var service = CreateIngestionService(db, provider);
-
-        await service.DiscoverPostsAsync(CancellationToken.None);
-        var firstResult = await service.AnalyzeReadyPostsAsync(CancellationToken.None);
-
-        provider.Phase = 2;
-        await service.DiscoverPostsAsync(CancellationToken.None);
-        var secondResult = await service.AnalyzeReadyPostsAsync(CancellationToken.None);
-
-        var mentions = await db.PlayerMentions
-            .Include(mention => mention.Comment)
-            .OrderBy(mention => mention.Comment.RedditId)
-            .ToListAsync();
-        var post = await db.RedditPosts.SingleAsync();
-
-        Assert.Equal(1, firstResult.PlayerMentions);
-        Assert.Equal(1, secondResult.PlayerMentions);
-        Assert.Equal(2, mentions.Count);
-        Assert.Equal(20, mentions[0].RedditScore);
-        Assert.Equal("incremental-post-c1", mentions[0].Comment.RedditId);
-        Assert.Equal("incremental-post-c2", mentions[1].Comment.RedditId);
-        Assert.Equal(RedditAnalysisStatuses.Analyzed, post.AnalysisStatus);
-        Assert.Equal(2, post.LastAnalyzedCommentCount);
-    }
-
-    [Fact]
     public async Task SnapshotAggregation_CreatesPlayerSnapshotFromMentions()
     {
         var options = new DbContextOptionsBuilder<FantasySentimentDbContext>()
@@ -416,21 +310,21 @@ public sealed class AnalyticsLogicTests
         await using var db = new FantasySentimentDbContext(options);
         var now = DateTimeOffset.UtcNow;
         var player = new Player { Name = "Puka Nacua", Team = "LAR", Position = "WR" };
-        var post = new RedditPost
+        var post = new DiscussionThread
         {
-            RedditId = "p1",
-            Subreddit = "fantasyfootball",
+            SourceId = "p1",
+            FeedName = "fantasyfootball",
             Title = "thread",
             CreatedAt = now,
             CommentCount = 2
         };
-        var comment = new RedditComment
+        var comment = new DiscussionComment
         {
-            RedditId = "c1",
+            SourceId = "c1",
             Post = post,
             Body = "Puka is elite",
             CreatedAt = now.AddMinutes(-10),
-            Score = 8
+            LikeCount = 8
         };
 
         db.Add(player);
@@ -453,8 +347,8 @@ public sealed class AnalyticsLogicTests
             MatchedAlias = "Puka",
             Intent = FantasyIntents.Add,
             FantasyActions = FantasyActions.Add,
-            RedditScore = 8,
-            VoteWeight = 1.879,
+            LikeCount = 8,
+            LikeWeight = 1.879,
             WeightedSentimentContribution = 1.315
         });
         await db.SaveChangesAsync();
@@ -479,7 +373,7 @@ public sealed class AnalyticsLogicTests
     }
 
     [Fact]
-    public async Task SnapshotAggregation_UsesVoteWeightsForCommunitySentiment()
+    public async Task SnapshotAggregation_UsesLikeWeightsForCommunitySentiment()
     {
         var options = new DbContextOptionsBuilder<FantasySentimentDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
@@ -488,29 +382,29 @@ public sealed class AnalyticsLogicTests
         await using var db = new FantasySentimentDbContext(options);
         var now = DateTimeOffset.UtcNow;
         var player = new Player { Name = "Davante Adams", Team = "LAR", Position = "WR" };
-        var post = new RedditPost
+        var post = new DiscussionThread
         {
-            RedditId = "p1",
-            Subreddit = "fantasyfootball",
+            SourceId = "p1",
+            FeedName = "fantasyfootball",
             Title = "thread",
             CreatedAt = now,
             CommentCount = 2
         };
-        var positiveComment = new RedditComment
+        var positiveComment = new DiscussionComment
         {
-            RedditId = "c1",
+            SourceId = "c1",
             Post = post,
             Body = "Adams is great",
             CreatedAt = now.AddMinutes(-10),
-            Score = 1
+            LikeCount = 1
         };
-        var negativeComment = new RedditComment
+        var negativeComment = new DiscussionComment
         {
-            RedditId = "c2",
+            SourceId = "c2",
             Post = post,
             Body = "Adams was awful",
             CreatedAt = now.AddMinutes(-8),
-            Score = 1000
+            LikeCount = 1000
         };
 
         db.Add(player);
@@ -518,9 +412,9 @@ public sealed class AnalyticsLogicTests
         db.AddRange(positiveComment, negativeComment);
         await db.SaveChangesAsync();
 
-        var voteWeightCalculator = new VoteWeightCalculator();
-        AddMention(db, player.Id, positiveComment, 0.8, voteWeightCalculator.Calculate(positiveComment.Score));
-        AddMention(db, player.Id, negativeComment, -0.8, voteWeightCalculator.Calculate(negativeComment.Score));
+        var likeWeightCalculator = new LikeWeightCalculator();
+        AddMention(db, player.Id, positiveComment, 0.8, likeWeightCalculator.Calculate(positiveComment.LikeCount));
+        AddMention(db, player.Id, negativeComment, -0.8, likeWeightCalculator.Calculate(negativeComment.LikeCount));
         await db.SaveChangesAsync();
 
         var service = new SnapshotAggregationService(
@@ -535,7 +429,7 @@ public sealed class AnalyticsLogicTests
         var snapshot = await db.PlayerSnapshots.SingleAsync();
         Assert.Equal(0, snapshot.SentimentScore);
         Assert.InRange(snapshot.CommunitySentimentScore, -0.8, 0);
-        Assert.True(snapshot.TotalVoteWeight < 6);
+        Assert.True(snapshot.TotalLikeWeight < 6);
         Assert.Equal("Low", snapshot.Confidence);
     }
 
@@ -644,71 +538,6 @@ public sealed class AnalyticsLogicTests
         return new PlayerMentionMatch(1, "Christian McCaffrey", "SF", "RB", "CMC", 0, 3);
     }
 
-    private static RedditPost Post(
-        string redditId,
-        string title,
-        DateTimeOffset createdAt,
-        int commentCount,
-        int score)
-    {
-        return new RedditPost
-        {
-            RedditId = redditId,
-            Subreddit = "fantasyfootball",
-            Title = title,
-            CreatedAt = createdAt,
-            Url = $"https://reddit.example/{redditId}",
-            CommentCount = commentCount,
-            Score = score,
-            LastObservedAt = DateTimeOffset.UtcNow,
-            AnalysisStatus = RedditAnalysisStatuses.Discovered,
-            PostType = RedditPostTypes.Normal
-        };
-    }
-
-    private static RedditIngestionService CreateIngestionService(
-        FantasySentimentDbContext db,
-        IRedditDataProvider provider)
-    {
-        var analysisOptions = new RedditAnalysisOptions
-        {
-            MaxPostsPerAnalysisBatch = 5,
-            IncrementalMinimumNewComments = 1,
-            NormalPosts = new NormalPostAnalysisOptions
-            {
-                MinimumComments = 1,
-                MinimumCommentsWithScore = 1,
-                MinimumPostScore = 0
-            }
-        };
-
-        return new RedditIngestionService(
-            db,
-            provider,
-            new RedditPostAnalysisDecider(Options.Create(analysisOptions)),
-            new PlayerMentionDetector(),
-            VaderAnalyzer(),
-            new TargetContextBuilder(new MentionContextExtractor()),
-            new ThreadContextBuilder(),
-            new FantasyIntentClassifier(new TestOptionsMonitor<IntentLexiconOptions>(Intents())),
-            new VoteWeightCalculator(),
-            new SentimentScoringPolicy(),
-            new SnapshotAggregationService(
-                db,
-                new BuzzScoreCalculator(),
-                new SentimentScoringPolicy(),
-                Options.Create(new SnapshotOptions { IntervalMinutes = 5, RecentWindowMinutes = 60, BaselineWindowHours = 24 }),
-                NullLogger<SnapshotAggregationService>.Instance),
-            Options.Create(new RedditOptions
-            {
-                UseMockReddit = true,
-                Subreddits = ["fantasyfootball"],
-                FetchLookbackMinutes = 240
-            }),
-            Options.Create(analysisOptions),
-            NullLogger<RedditIngestionService>.Instance);
-    }
-
     private static ValueTask<TargetedSentimentResult> AnalyzeAsync(
         string text,
         PlayerMentionMatch match,
@@ -722,9 +551,9 @@ public sealed class AnalyticsLogicTests
     private static void AddMention(
         FantasySentimentDbContext db,
         int playerId,
-        RedditComment comment,
+        DiscussionComment comment,
         double sentiment,
-        double voteWeight)
+        double likeWeight)
     {
         db.PlayerMentions.Add(new PlayerMention
         {
@@ -740,67 +569,12 @@ public sealed class AnalyticsLogicTests
             SentimentContext = comment.Body,
             MatchedAlias = "Adams",
             Intent = FantasyIntents.General,
-            RedditScore = comment.Score,
-            VoteWeight = voteWeight,
-            WeightedSentimentContribution = Math.Round(sentiment * voteWeight, 3)
+            LikeCount = comment.LikeCount,
+            LikeWeight = likeWeight,
+            WeightedSentimentContribution = Math.Round(sentiment * likeWeight, 3)
         });
     }
 
-    private sealed class IncrementalRedditDataProvider : IRedditDataProvider
-    {
-        private readonly DateTimeOffset _createdAt = DateTimeOffset.UtcNow.AddMinutes(-30);
-
-        public int Phase { get; set; } = 1;
-
-        public Task<IReadOnlyList<RedditPostData>> DiscoverRecentPostsAsync(
-            string subreddit,
-            DateTimeOffset since,
-            CancellationToken cancellationToken)
-        {
-            IReadOnlyList<RedditPostData> posts =
-            [
-                new RedditPostData(
-                    "incremental-post",
-                    subreddit,
-                    "Garrett Wilson start sit reactions",
-                    _createdAt,
-                    "https://reddit.example/incremental-post",
-                    100,
-                    Phase >= 2 ? 2 : 1)
-            ];
-
-            return Task.FromResult(posts);
-        }
-
-        public Task<IReadOnlyList<RedditCommentData>> FetchCommentsAsync(
-            string subreddit,
-            string postRedditId,
-            DateTimeOffset postCreatedAt,
-            CancellationToken cancellationToken)
-        {
-            var comments = new List<RedditCommentData>
-            {
-                new(
-                    "incremental-post-c1",
-                    null,
-                    "Garrett Wilson usage is still elite.",
-                    postCreatedAt.AddMinutes(5),
-                    Phase >= 2 ? 20 : 5)
-            };
-
-            if (Phase >= 2)
-            {
-                comments.Add(new RedditCommentData(
-                    "incremental-post-c2",
-                    "incremental-post-c1",
-                    "Garrett Wilson looks washed if this offense keeps stalling.",
-                    postCreatedAt.AddMinutes(10),
-                    3));
-            }
-
-            return Task.FromResult<IReadOnlyList<RedditCommentData>>(comments);
-        }
-    }
 }
 
 internal sealed class TestOptionsMonitor<T>(T value) : IOptionsMonitor<T>

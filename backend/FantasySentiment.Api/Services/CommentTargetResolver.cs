@@ -63,7 +63,7 @@ public sealed class CommentTargetResolver(
 
         logger.LogDebug(
             "Skipped comment {CommentId}: no explicit, parent, or title target.",
-            request.CommentRedditId);
+            request.CommentSourceId);
         return CommentTargetResolution.Unresolved("no target");
     }
 
@@ -81,7 +81,7 @@ public sealed class CommentTargetResolver(
 }
 
 public sealed record CommentTargetResolutionRequest(
-    string CommentRedditId,
+    string CommentSourceId,
     string CommentBody,
     string PostTitle,
     IReadOnlyList<Player> Players,

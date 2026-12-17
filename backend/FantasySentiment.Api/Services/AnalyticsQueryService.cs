@@ -136,7 +136,7 @@ public sealed class AnalyticsQueryService(
             var mentionCount = mentions?.Mentions ?? latestSnapshot?.MentionCount ?? 0;
             var sampleConfidence = mentions is null
                 ? null
-                : SampleConfidenceCalculator.Calculate(mentions.ScoredMentionCount, mentions.TotalVoteWeight);
+                : SampleConfidenceCalculator.Calculate(mentions.ScoredMentionCount, mentions.TotalLikeWeight);
 
             rows.Add(new DashboardPlayerDto(
                 player.Id,
@@ -149,8 +149,8 @@ public sealed class AnalyticsQueryService(
                 Math.Round(mentions?.RawSentiment ?? latestSnapshot?.RawSentimentScore ?? 0, 3),
                 Math.Round(mentions?.CommunitySentiment ?? latestSnapshot?.CommunitySentimentScore ?? 0, 3),
                 Math.Round((latestSnapshot?.SentimentScore ?? 0) - (firstSnapshot?.SentimentScore ?? 0), 3),
-                mentions?.TotalRedditScore ?? latestSnapshot?.TotalRedditScore ?? 0,
-                Math.Round(mentions?.AverageVoteWeight ?? latestSnapshot?.AverageVoteWeight ?? 0, 3),
+                mentions?.TotalLikes ?? latestSnapshot?.TotalLikes ?? 0,
+                Math.Round(mentions?.AverageLikeWeight ?? latestSnapshot?.AverageLikeWeight ?? 0, 3),
                 sampleConfidence?.SampleStrengthScore ?? latestSnapshot?.SampleStrengthScore ?? 0,
                 sampleConfidence?.Confidence ?? latestSnapshot?.Confidence ?? "Low",
                 mentions?.AddCount ?? latestSnapshot?.AddCount ?? 0,
@@ -186,13 +186,13 @@ public sealed class AnalyticsQueryService(
                 PlayerId = group.Key,
                 Mentions = group.Count(),
                 ScoredMentions = group.Count(mention => mention.AnalysisDisposition == AnalysisDispositions.Scored),
-                TotalVoteWeight = group
+                TotalLikeWeight = group
                     .Where(mention => mention.AnalysisDisposition == AnalysisDispositions.Scored)
-                    .Sum(mention => mention.VoteWeight)
+                    .Sum(mention => mention.LikeWeight)
             })
             .ToDictionaryAsync(
                 item => item.PlayerId,
-                item => new HighlightMentionStats(item.Mentions, item.ScoredMentions, item.TotalVoteWeight),
+                item => new HighlightMentionStats(item.Mentions, item.ScoredMentions, item.TotalLikeWeight),
                 cancellationToken);
 
         var candidates = rows
@@ -309,7 +309,7 @@ public sealed class AnalyticsQueryService(
         var scoredMentions = mentions
             .Where(sentimentScoringPolicy.CanScore)
             .ToList();
-        var totalVoteWeight = scoredMentions.Sum(mention => mention.VoteWeight);
+        var totalLikeWeight = scoredMentions.Sum(mention => mention.LikeWeight);
         var hasScoredSentiment = scoredMentions.Count > 0;
 
         return new DashboardMentionStats(
@@ -326,13 +326,13 @@ public sealed class AnalyticsQueryService(
             RawSentiment: hasScoredSentiment
                 ? scoredMentions.Average(mention => mention.RawSentimentScore)
                 : 0,
-            CommunitySentiment: totalVoteWeight == 0
+            CommunitySentiment: totalLikeWeight == 0
                 ? 0
-                : scoredMentions.Sum(mention => mention.WeightedSentimentContribution) / totalVoteWeight,
-            TotalRedditScore: mentions.Sum(mention => mention.RedditScore),
-            TotalVoteWeight: totalVoteWeight,
-            AverageVoteWeight: hasScoredSentiment
-                ? scoredMentions.Average(mention => mention.VoteWeight)
+                : scoredMentions.Sum(mention => mention.WeightedSentimentContribution) / totalLikeWeight,
+            TotalLikes: mentions.Sum(mention => mention.LikeCount),
+            TotalLikeWeight: totalLikeWeight,
+            AverageLikeWeight: hasScoredSentiment
+                ? scoredMentions.Average(mention => mention.LikeWeight)
                 : 0,
             AddCount: mentions.Count(mention => HasLabel(mention.FantasyActions, FantasyActions.Add)),
             DropCount: mentions.Count(mention => HasLabel(mention.FantasyActions, FantasyActions.Drop)),
@@ -364,8 +364,8 @@ public sealed class AnalyticsQueryService(
             snapshot?.SentimentScore ?? 0,
             snapshot?.RawSentimentScore ?? 0,
             snapshot?.CommunitySentimentScore ?? 0,
-            snapshot?.TotalRedditScore ?? 0,
-            snapshot?.AverageVoteWeight ?? 0,
+            snapshot?.TotalLikes ?? 0,
+            snapshot?.AverageLikeWeight ?? 0,
             snapshot?.SampleStrengthScore ?? 0,
             snapshot?.Confidence ?? "Low",
             Math.Round(positive * 100.0 / denominator, 1),
@@ -449,8 +449,8 @@ public sealed class AnalyticsQueryService(
             row.CommunitySentiment,
             row.SentimentChange,
             row.SentimentChange,
-            Math.Round(stats?.TotalVoteWeight ?? 0, 3),
-            row.AverageVoteWeight,
+            Math.Round(stats?.TotalLikeWeight ?? 0, 3),
+            row.AverageLikeWeight,
             row.SampleStrengthScore,
             row.Confidence,
             topInfluence,
@@ -476,17 +476,17 @@ public sealed class AnalyticsQueryService(
             .Select(mention => new
             {
                 mention.FinalSentimentScore,
-                mention.VoteWeight,
+                mention.LikeWeight,
                 mention.SemanticConfidence,
-                mention.RedditScore,
+                mention.LikeCount,
                 mention.CreatedAt,
                 CommentBody = mention.Comment.Body,
                 PostTitle = mention.Comment.Post.Title
             })
             .ToListAsync(cancellationToken);
 
-        var totalVoteWeight = mentions.Sum(mention => mention.VoteWeight);
-        if (totalVoteWeight <= 0)
+        var totalLikeWeight = mentions.Sum(mention => mention.LikeWeight);
+        if (totalLikeWeight <= 0)
         {
             return null;
         }
@@ -494,12 +494,12 @@ public sealed class AnalyticsQueryService(
         var influences = mentions
             .Select(mention =>
             {
-                var contribution = mention.FinalSentimentScore * mention.VoteWeight / totalVoteWeight;
+                var contribution = mention.FinalSentimentScore * mention.LikeWeight / totalLikeWeight;
                 return new CommentInfluence(
                     mention.CommentBody,
-                    mention.RedditScore,
+                    mention.LikeCount,
                     mention.FinalSentimentScore,
-                    mention.VoteWeight,
+                    mention.LikeWeight,
                     mention.SemanticConfidence,
                     contribution,
                     mention.PostTitle,
@@ -522,9 +522,9 @@ public sealed class AnalyticsQueryService(
 
         return new DashboardHighlightInfluenceDto(
             CreateExcerpt(selected.CommentBody, _highlightOptions.CommentExcerptLength),
-            selected.RedditScore,
+            selected.LikeCount,
             Math.Round(selected.Sentiment, 3),
-            Math.Round(selected.VoteWeight, 3),
+            Math.Round(selected.LikeWeight, 3),
             Math.Round(selected.SentimentContribution, 3),
             selected.PostTitle,
             selected.CreatedAt,
@@ -559,15 +559,15 @@ public sealed class AnalyticsQueryService(
 
     private sealed record CommentInfluence(
         string CommentBody,
-        int RedditScore,
+        int LikeCount,
         double Sentiment,
-        double VoteWeight,
+        double LikeWeight,
         double SemanticConfidence,
         double SentimentContribution,
         string PostTitle,
         DateTimeOffset CreatedAt);
 
-    private sealed record HighlightMentionStats(int Mentions, int ScoredMentions, double TotalVoteWeight);
+    private sealed record HighlightMentionStats(int Mentions, int ScoredMentions, double TotalLikeWeight);
 
     private sealed record DashboardMentionStats(
         int Mentions,
@@ -578,9 +578,9 @@ public sealed class AnalyticsQueryService(
         double Sentiment,
         double RawSentiment,
         double CommunitySentiment,
-        int TotalRedditScore,
-        double TotalVoteWeight,
-        double AverageVoteWeight,
+        int TotalLikes,
+        double TotalLikeWeight,
+        double AverageLikeWeight,
         int AddCount,
         int DropCount,
         int StartCount,

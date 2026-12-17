@@ -9,8 +9,8 @@ export type DashboardPlayer = {
   rawSentiment: number;
   communitySentiment: number;
   sentimentChange: number;
-  totalRedditScore: number;
-  averageVoteWeight: number;
+  totalLikes: number;
+  averageLikeWeight: number;
   sampleStrengthScore: number;
   confidence: string;
   addCount: number;
@@ -26,7 +26,7 @@ export type DashboardPlayer = {
   negativeImpact: number;
   netImpact: number;
   impactScore: number;
-  votingEffect: number;
+  likeEffect: number;
   discussionImpact: number;
   discussionImpactRank: number;
   discussionImpactPercentile: number;
@@ -39,13 +39,14 @@ export type DashboardPlayer = {
 
 export type DashboardHighlightInfluence = {
   commentExcerpt: string;
-  redditScore: number;
+  likeCount: number;
   sentiment: number;
-  voteWeight: number;
+  likeWeight: number;
   sentimentContribution: number;
   postTitle: string;
   createdAt: string;
-  subreddit?: string | null;
+  feedName?: string | null;
+  sourceId?: string | null;
   targetAttributionMethod?: string | null;
   targetConfidence?: number | null;
   semanticConfidence?: number | null;
@@ -62,8 +63,8 @@ export type DashboardHighlightPlayer = {
   communitySentiment: number;
   sentimentChange: number;
   impact: number;
-  totalVoteWeight: number;
-  averageVoteWeight: number;
+  totalLikeWeight: number;
+  averageLikeWeight: number;
   sampleStrengthScore: number;
   confidence: string;
   topInfluence: DashboardHighlightInfluence | null;
@@ -123,8 +124,8 @@ export type PlayerMetrics = {
   sentiment: number;
   rawSentiment: number;
   communitySentiment: number;
-  totalRedditScore: number;
-  averageVoteWeight: number;
+  totalLikes: number;
+  averageLikeWeight: number;
   sampleStrengthScore: number;
   confidence: string;
   positivePercent: number;
@@ -140,7 +141,7 @@ export type PlayerMetrics = {
   injuryCount: number;
   hypeCount: number;
   panicCount: number;
-  votingEffect: number;
+  likeEffect: number;
   discussionImpact: number;
   discussionImpactRank: number;
   discussionImpactPercentile: number;
@@ -152,7 +153,6 @@ export type PlayerMetrics = {
   negativeMentions: number;
   mostInfluentialComment: PlayerScoreComment | null;
   mostEndorsedComment: PlayerScoreComment | null;
-  mostRejectedComment: PlayerScoreComment | null;
   totalMentionCount: number;
   scoredMentionCount: number;
   mentionOnlyCount: number;
@@ -163,9 +163,10 @@ export type PlayerMetrics = {
 export type PlayerScoreComment = {
   commentExcerpt: string;
   postTitle: string;
-  subreddit: string;
-  redditScore: number;
-  voteWeight: number;
+  feedName: string;
+  sourceId: string;
+  likeCount: number;
+  likeWeight: number;
   finalSentimentScore: number;
   communityContribution: number;
   targetAttributionMethod: string;
@@ -181,8 +182,9 @@ export type PlayerMentionAnalysis = {
   body: string;
   parentBody: string | null;
   postTitle: string;
-  subreddit: string;
-  redditScore: number;
+  feedName: string;
+  sourceId: string;
+  likeCount: number;
   analysisDisposition: string;
   analysisDispositionReason: string;
   semanticConfidence: number;
@@ -194,7 +196,7 @@ export type PlayerMentionAnalysis = {
   fantasyActions: string[];
   discussionSignals: string[];
   reasons: string[];
-  voteWeight: number;
+  likeWeight: number;
   weightedContribution: number | null;
   createdAt: string;
 };

@@ -10,60 +10,20 @@ namespace FantasySentiment.Tests;
 public sealed class ScoreClarityTests
 {
     [Fact]
-    public void VoteWeighting_DiagnosticCurve_UsesExpectedShape()
+    public void LikeWeighting_DiagnosticCurve_UsesExpectedShape()
     {
-        var calculator = new VoteWeightCalculator();
-        var scores = new[] { -100, -20, -10, -6, -3, -1, 0, 1, 2, 5, 10, 50, 100, 500, 1000, 5000 };
-        var weights = scores.ToDictionary(score => score, calculator.Calculate);
-
-        foreach (var score in scores)
-        {
-            Console.WriteLine($"{score,5}: {weights[score]:0.###}");
-        }
-
-        Assert.Equal(1, weights[0]);
-        Assert.Equal(1, weights[1]);
-        Assert.InRange(weights[500], 4.0, 4.2);
-        Assert.True(weights[500] > weights[10]);
-        Assert.True(weights[500] < 6);
-        Assert.InRange(weights[-6], 0.35, 0.40);
-        Assert.Equal(0.1, weights[-100]);
-
-        Assert.True(weights[2] > weights[1]);
-        Assert.True(weights[5] > weights[2]);
-        Assert.True(weights[10] > weights[5]);
-        Assert.True(weights[50] > weights[10]);
-        Assert.True(weights[100] > weights[50]);
-        Assert.True(weights[500] > weights[100]);
-        Assert.True(weights[1000] > weights[500]);
-        Assert.True(weights[5000] > weights[1000]);
-        Assert.True(weights[1000] - weights[500] < weights[100] - weights[50]);
-
-        Assert.True(weights[-1] < weights[0]);
-        Assert.True(weights[-3] < weights[-1]);
-        Assert.True(weights[-6] < weights[-3]);
-        Assert.True(weights[-10] < weights[-6]);
-        Assert.True(weights[-20] < weights[-10]);
-        Assert.True(weights[-100] <= weights[-20]);
+        var calculator = new LikeWeightCalculator();
+        Assert.Equal(1, calculator.Calculate(0));
+        Assert.Equal(1, calculator.Calculate(1));
+        Assert.Equal(2.151, calculator.Calculate(10));
+        Assert.InRange(calculator.Calculate(500), 4.0, 4.2);
+        Assert.Equal(6, calculator.Calculate(int.MaxValue));
+        Assert.True(calculator.Calculate(1000) - calculator.Calculate(500)
+            < calculator.Calculate(100) - calculator.Calculate(50));
     }
 
     [Fact]
-    public void CommunitySentiment_UsesSuppressedRejectedCommentsWithoutInvertingThem()
-    {
-        var calculator = new VoteWeightCalculator();
-        var rejectedNegative = new WeightedMention(-0.9, calculator.Calculate(-8));
-        var endorsedPositive = new WeightedMention(0.4, calculator.Calculate(20));
-        var unweightedSentiment = Math.Round((rejectedNegative.Sentiment + endorsedPositive.Sentiment) / 2, 3);
-        var community = Community([rejectedNegative, endorsedPositive]);
-
-        Assert.True(rejectedNegative.Sentiment < 0);
-        Assert.True(rejectedNegative.VoteWeight < 0.35);
-        Assert.True(community > unweightedSentiment);
-        Assert.True(community > 0);
-    }
-
-    [Fact]
-    public void VotingEffect_IsCommunityMinusUnweightedSentiment()
+    public void LikeEffect_IsCommunityMinusUnweightedSentiment()
     {
         var mentions = new[]
         {
@@ -72,10 +32,10 @@ public sealed class ScoreClarityTests
         };
         var sentiment = mentions.Average(mention => mention.Sentiment);
         var community = Community(mentions);
-        var votingEffect = Math.Round(community - sentiment, 3);
+        var likeEffect = Math.Round(community - sentiment, 3);
 
-        Assert.Equal(Math.Round(community - sentiment, 3), votingEffect);
-        Assert.True(votingEffect > 0);
+        Assert.Equal(Math.Round(community - sentiment, 3), likeEffect);
+        Assert.True(likeEffect > 0);
     }
 
     [Fact]
@@ -88,8 +48,8 @@ public sealed class ScoreClarityTests
             new WeightedMention(0.2, 1)
         };
 
-        var positiveImpact = mentions.Where(mention => mention.Sentiment > 0).Sum(mention => mention.Sentiment * mention.VoteWeight);
-        var negativeImpact = mentions.Where(mention => mention.Sentiment < 0).Sum(mention => mention.Sentiment * mention.VoteWeight);
+        var positiveImpact = mentions.Where(mention => mention.Sentiment > 0).Sum(mention => mention.Sentiment * mention.LikeWeight);
+        var negativeImpact = mentions.Where(mention => mention.Sentiment < 0).Sum(mention => mention.Sentiment * mention.LikeWeight);
         var discussionImpact = Math.Abs(positiveImpact) + Math.Abs(negativeImpact);
 
         Assert.Equal(1.7, Math.Round(positiveImpact, 3));
@@ -101,7 +61,7 @@ public sealed class ScoreClarityTests
     [Fact]
     public void CommunitySentiment_CanFavorHighlyEndorsedPositiveTakeOverSeveralLowScoreTakes()
     {
-        var calculator = new VoteWeightCalculator();
+        var calculator = new LikeWeightCalculator();
         var mentions = new[]
         {
             new WeightedMention(0.8, calculator.Calculate(500)),
@@ -125,9 +85,9 @@ public sealed class ScoreClarityTests
             new WeightedMention(-0.4, 2),
             new WeightedMention(0.2, 1)
         };
-        var totalWeight = mentions.Sum(mention => mention.VoteWeight);
+        var totalWeight = mentions.Sum(mention => mention.LikeWeight);
         var contributions = mentions
-            .Select(mention => mention.Sentiment * mention.VoteWeight / totalWeight)
+            .Select(mention => mention.Sentiment * mention.LikeWeight / totalWeight)
             .ToList();
 
         Assert.Equal(Community(mentions), Math.Round(contributions.Sum(), 3));
@@ -152,9 +112,9 @@ public sealed class ScoreClarityTests
     }
 
     [Fact]
-    public void VoteWeighting_OneViralCommentDoesNotCompletelyDominateSentiment()
+    public void LikeWeighting_OneViralCommentDoesNotCompletelyDominateSentiment()
     {
-        var calculator = new VoteWeightCalculator();
+        var calculator = new LikeWeightCalculator();
         var viralPositive = new WeightedMention(0.9, calculator.Calculate(5000));
         var steadyNegative = Enumerable.Repeat(new WeightedMention(-0.6, calculator.Calculate(100)), 8);
         var community = Community(steadyNegative.Prepend(viralPositive));
@@ -164,7 +124,7 @@ public sealed class ScoreClarityTests
     }
 
     [Fact]
-    public async Task PlayerExplanation_SelectsInfluentialEndorsedRejectedCommentsAndImpactRank()
+    public async Task PlayerExplanation_SelectsInfluentialEndorsedCommentsAndImpactRank()
     {
         await using var db = CreateDb();
         var now = DateTimeOffset.UtcNow;
@@ -180,11 +140,11 @@ public sealed class ScoreClarityTests
         var alpha = Player("Bijan Robinson", "ATL", "RB", "Bijan");
         var beta = Player("Drake London", "ATL", "WR", "London");
         var gamma = Player("Kyle Pitts", "ATL", "TE", "Pitts");
-        var post = new RedditPost
+        var post = new DiscussionThread
         {
             Snapshot = snapshot,
-            RedditId = "post-1",
-            Subreddit = "fantasyfootball",
+            SourceId = "post-1",
+            FeedName = "fantasyfootball",
             Title = "Game thread",
             CreatedAt = now,
             CommentCount = 3
@@ -192,10 +152,10 @@ public sealed class ScoreClarityTests
         db.AddRange(snapshot, alpha, beta, gamma, post);
         await db.SaveChangesAsync();
 
-        var calculator = new VoteWeightCalculator();
+        var calculator = new LikeWeightCalculator();
         AddMention(db, snapshot, post, alpha, "c1", "Bijan is unstoppable tonight.", 500, 0.8, calculator.Calculate(500), TargetAttributionMethods.Explicit, 1);
         AddMention(db, snapshot, post, alpha, "c2", "Bijan is fine, not amazing.", 1, -0.2, calculator.Calculate(1), TargetAttributionMethods.Explicit, 1);
-        AddMention(db, snapshot, post, alpha, "c3", "Bijan is washed.", -6, -0.9, calculator.Calculate(-6), TargetAttributionMethods.ParentInherited, 0.9);
+        AddMention(db, snapshot, post, alpha, "c3", "Bijan is washed.", 0, -0.9, calculator.Calculate(0), TargetAttributionMethods.ParentInherited, 0.9);
         AddAggregate(db, snapshot, alpha, impactScore: 5.0);
         AddAggregate(db, snapshot, beta, impactScore: 10.0);
         AddAggregate(db, snapshot, gamma, impactScore: 1.0);
@@ -204,12 +164,12 @@ public sealed class ScoreClarityTests
         var query = new SnapshotQueryService(
             db,
             Options.Create(new DashboardHighlightOptions { CommentExcerptLength = 190 }),
-            Options.Create(new ScoreExplanationOptions { MostRejectedMaximumRedditScore = -3, CommentExcerptLength = 190 }));
+            Options.Create(new ScoreExplanationOptions { CommentExcerptLength = 190 }));
 
         var player = await query.GetPlayerAsync("score-test", alpha.Id, CancellationToken.None);
 
         Assert.NotNull(player);
-        Assert.Equal(Math.Round(player.CommunitySentiment - player.Sentiment, 3), player.VotingEffect);
+        Assert.Equal(Math.Round(player.CommunitySentiment - player.Sentiment, 3), player.LikeEffect);
         Assert.Equal(5.0, player.DiscussionImpact);
         Assert.Equal(2, player.DiscussionImpactRank);
         Assert.Equal(50, player.DiscussionImpactPercentile);
@@ -217,12 +177,6 @@ public sealed class ScoreClarityTests
         Assert.True(player.NegativeImpact < 0);
         Assert.Contains("unstoppable", player.MostInfluentialComment?.CommentExcerpt);
         Assert.Contains("unstoppable", player.MostEndorsedComment?.CommentExcerpt);
-        Assert.Contains("washed", player.MostRejectedComment?.CommentExcerpt);
-        Assert.Equal(-6, player.MostRejectedComment?.RedditScore);
-        Assert.Equal(-0.9, player.MostRejectedComment?.FinalSentimentScore);
-        Assert.InRange(player.MostRejectedComment?.VoteWeight ?? 1, 0.35, 0.40);
-        Assert.Equal(TargetAttributionMethods.ParentInherited, player.MostRejectedComment?.TargetAttributionMethod);
-        Assert.Equal(0.9, player.MostRejectedComment?.TargetConfidence);
     }
 
     [Fact]
@@ -240,11 +194,11 @@ public sealed class ScoreClarityTests
             Status = AnalysisSnapshotStatuses.Processed
         };
         var player = Player("Tucker Kraft", "GB", "TE", "Kraft");
-        var post = new RedditPost
+        var post = new DiscussionThread
         {
             Snapshot = snapshot,
-            RedditId = "post-mention-only",
-            Subreddit = "fantasyfootball",
+            SourceId = "post-mention-only",
+            FeedName = "fantasyfootball",
             Title = "Game thread",
             CreatedAt = now,
             CommentCount = 2
@@ -306,11 +260,11 @@ public sealed class ScoreClarityTests
             Status = AnalysisSnapshotStatuses.Processed
         };
         var player = Player("Noise Player", "FA", "WR", "Noise");
-        var post = new RedditPost
+        var post = new DiscussionThread
         {
             Snapshot = snapshot,
-            RedditId = "post-highlight",
-            Subreddit = "fantasyfootball",
+            SourceId = "post-highlight",
+            FeedName = "fantasyfootball",
             Title = "Game thread",
             CreatedAt = now,
             CommentCount = 1
@@ -372,11 +326,11 @@ public sealed class ScoreClarityTests
         };
         var fast = Player("Fast Riser", "FA", "RB", "Fast");
         var slow = Player("Slow Burner", "FA", "WR", "Slow");
-        var post = new RedditPost
+        var post = new DiscussionThread
         {
             Snapshot = snapshot,
-            RedditId = "post-rolling",
-            Subreddit = "fantasyfootball",
+            SourceId = "post-rolling",
+            FeedName = "fantasyfootball",
             Title = "Game thread",
             CreatedAt = now.AddDays(-2),
             CommentCount = 3
@@ -424,11 +378,11 @@ public sealed class ScoreClarityTests
         };
         var mixed = Player("Mixed Signal", "FA", "WR", "Mixed");
         var riser = Player("Clear Riser", "FA", "RB", "Riser");
-        var post = new RedditPost
+        var post = new DiscussionThread
         {
             Snapshot = snapshot,
-            RedditId = "post-1",
-            Subreddit = "fantasyfootball",
+            SourceId = "post-1",
+            FeedName = "fantasyfootball",
             Title = "Game thread",
             CreatedAt = now,
             CommentCount = 3
@@ -484,13 +438,13 @@ public sealed class ScoreClarityTests
     private static void AddMention(
         FantasySentimentDbContext db,
         AnalysisSnapshot snapshot,
-        RedditPost post,
+        DiscussionThread post,
         Player player,
-        string redditId,
+        string sourceId,
         string body,
-        int redditScore,
+        int likeCount,
         double sentiment,
-        double voteWeight,
+        double likeWeight,
         string attributionMethod,
         double targetConfidence,
         double semanticConfidence = 0.85,
@@ -499,13 +453,13 @@ public sealed class ScoreClarityTests
         string fantasyActions = "",
         DateTimeOffset? createdAt = null)
     {
-        var comment = new RedditComment
+        var comment = new DiscussionComment
         {
-            RedditId = redditId,
+            SourceId = sourceId,
             Post = post,
             Body = body,
             CreatedAt = createdAt ?? snapshot.CreatedAt.AddMinutes(1),
-            Score = redditScore
+            LikeCount = likeCount
         };
         db.Add(comment);
         db.PlayerMentions.Add(new PlayerMention
@@ -530,9 +484,9 @@ public sealed class ScoreClarityTests
             TargetConfidence = targetConfidence,
             Intent = FantasyIntents.General,
             FantasyActions = fantasyActions,
-            RedditScore = redditScore,
-            VoteWeight = voteWeight,
-            WeightedSentimentContribution = Math.Round(sentiment * voteWeight, 3)
+            LikeCount = likeCount,
+            LikeWeight = likeWeight,
+            WeightedSentimentContribution = Math.Round(sentiment * likeWeight, 3)
         });
     }
 
@@ -548,11 +502,11 @@ public sealed class ScoreClarityTests
         var scoredMentions = mentions
             .Where(mention => mention.AnalysisDisposition == AnalysisDispositions.Scored)
             .ToList();
-        var totalVoteWeight = scoredMentions.Sum(mention => mention.VoteWeight);
+        var totalLikeWeight = scoredMentions.Sum(mention => mention.LikeWeight);
         var positiveImpact = scoredMentions.Where(mention => mention.FinalSentimentScore > 0)
-            .Sum(mention => mention.FinalSentimentScore * mention.VoteWeight);
+            .Sum(mention => mention.FinalSentimentScore * mention.LikeWeight);
         var negativeImpact = scoredMentions.Where(mention => mention.FinalSentimentScore < 0)
-            .Sum(mention => mention.FinalSentimentScore * mention.VoteWeight);
+            .Sum(mention => mention.FinalSentimentScore * mention.LikeWeight);
 
         db.SnapshotPlayerAggregates.Add(new SnapshotPlayerAggregate
         {
@@ -568,12 +522,12 @@ public sealed class ScoreClarityTests
             NegativeCount = scoredMentions.Count(mention => mention.FinalSentimentScore < -0.15),
             RawSentimentScore = scoredMentions.Count == 0 ? 0 : Math.Round(scoredMentions.Average(mention => mention.RawSentimentScore), 3),
             SentimentScore = scoredMentions.Count == 0 ? 0 : Math.Round(scoredMentions.Average(mention => mention.FinalSentimentScore), 3),
-            CommunitySentimentScore = totalVoteWeight == 0
+            CommunitySentimentScore = totalLikeWeight == 0
                 ? 0
-                : Math.Round(scoredMentions.Sum(mention => mention.WeightedSentimentContribution) / totalVoteWeight, 3),
-            TotalRedditScore = mentions.Sum(mention => mention.RedditScore),
-            TotalVoteWeight = Math.Round(totalVoteWeight, 3),
-            AverageVoteWeight = scoredMentions.Count == 0 ? 0 : Math.Round(scoredMentions.Average(mention => mention.VoteWeight), 3),
+                : Math.Round(scoredMentions.Sum(mention => mention.WeightedSentimentContribution) / totalLikeWeight, 3),
+            TotalLikes = mentions.Sum(mention => mention.LikeCount),
+            TotalLikeWeight = Math.Round(totalLikeWeight, 3),
+            AverageLikeWeight = scoredMentions.Count == 0 ? 0 : Math.Round(scoredMentions.Average(mention => mention.LikeWeight), 3),
             SampleStrengthScore = 1,
             Confidence = "High",
             AddCount = CountAction(mentions, FantasyActions.Add),
@@ -606,8 +560,8 @@ public sealed class ScoreClarityTests
     private static double Community(IEnumerable<WeightedMention> mentions)
     {
         var list = mentions.ToList();
-        return Math.Round(list.Sum(mention => mention.Sentiment * mention.VoteWeight) / list.Sum(mention => mention.VoteWeight), 3);
+        return Math.Round(list.Sum(mention => mention.Sentiment * mention.LikeWeight) / list.Sum(mention => mention.LikeWeight), 3);
     }
 
-    private sealed record WeightedMention(double Sentiment, double VoteWeight);
+    private sealed record WeightedMention(double Sentiment, double LikeWeight);
 }

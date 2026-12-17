@@ -1,5 +1,4 @@
 using System.Text.Json;
-using FantasySentiment.Api.Domain;
 using FantasySentiment.Api.Options;
 using Microsoft.Extensions.Options;
 
@@ -15,9 +14,9 @@ public sealed class JsonSnapshotSource(
 
     public async Task<SnapshotSourceData> LoadAsync(string key, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(key))
+        if (string.IsNullOrWhiteSpace(key) || key.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not '-' and not '_'))
         {
-            throw new InvalidOperationException("Snapshot key is required.");
+            throw new FileNotFoundException("Invalid snapshot key.");
         }
 
         var path = ResolvePath(key);
@@ -51,20 +50,18 @@ public sealed class JsonSnapshotSource(
             fixture.Week,
             fixture.Posts
                 .Select(post => new SnapshotSourcePost(
-                    post.RedditId?.Trim() ?? string.Empty,
+                    post.SourceId?.Trim() ?? string.Empty,
                     post.Title?.Trim() ?? string.Empty,
                     post.CreatedAt,
-                    post.Score,
                     post.Comments
                         .Select(comment => new SnapshotSourceComment(
-                            comment.RedditId?.Trim() ?? string.Empty,
-                            string.IsNullOrWhiteSpace(comment.ParentRedditId) ? null : comment.ParentRedditId.Trim(),
+                            comment.SourceId?.Trim() ?? string.Empty,
+                            string.IsNullOrWhiteSpace(comment.ParentSourceId) ? null : comment.ParentSourceId.Trim(),
                             comment.CreatedAt,
-                            comment.Score,
+                            comment.LikeCount,
                             comment.Body?.Trim() ?? string.Empty))
                         .ToList(),
-                    NormalizeSubreddit(post.Subreddit),
-                    NormalizePostType(post.PostType ?? post.ThreadType)))
+                    post.FeedName?.Trim() ?? "Synthetic"))
                 .ToList());
 
         Validate(source, key);
@@ -110,77 +107,77 @@ public sealed class JsonSnapshotSource(
             errors.Add("Snapshot must contain at least one post.");
         }
 
-        var postIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var commentIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var commentsByPost = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        var postIds = new HashSet<string>(StringComparer.Ordinal);
+        var commentIds = new HashSet<string>(StringComparer.Ordinal);
+        var commentsByPost = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
 
         foreach (var post in snapshot.Posts)
         {
-            if (string.IsNullOrWhiteSpace(post.RedditId))
+            if (string.IsNullOrWhiteSpace(post.SourceId))
             {
-                errors.Add("Every post must have a redditId.");
+                errors.Add("Every post must have a sourceId.");
                 continue;
             }
 
-            if (!postIds.Add(post.RedditId))
+            if (!postIds.Add(post.SourceId))
             {
-                errors.Add($"Duplicate post redditId '{post.RedditId}'.");
+                errors.Add($"Duplicate post sourceId '{post.SourceId}'.");
             }
 
             if (string.IsNullOrWhiteSpace(post.Title))
             {
-                errors.Add($"Post '{post.RedditId}' must have a title.");
+                errors.Add($"Post '{post.SourceId}' must have a title.");
             }
 
-            if (string.IsNullOrWhiteSpace(post.Subreddit))
+            if (string.IsNullOrWhiteSpace(post.FeedName))
             {
-                errors.Add($"Post '{post.RedditId}' must have a subreddit.");
-            }
-
-            if (string.IsNullOrWhiteSpace(post.PostType))
-            {
-                errors.Add($"Post '{post.RedditId}' must have a postType.");
+                errors.Add($"Post '{post.SourceId}' must have a feedName.");
             }
 
             if (post.Comments.Count == 0)
             {
-                errors.Add($"Post '{post.RedditId}' must contain at least one comment.");
+                errors.Add($"Post '{post.SourceId}' must contain at least one comment.");
             }
 
-            var postCommentIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            commentsByPost[post.RedditId] = postCommentIds;
+            var postCommentIds = new HashSet<string>(StringComparer.Ordinal);
+            commentsByPost[post.SourceId] = postCommentIds;
 
             foreach (var comment in post.Comments)
             {
-                if (string.IsNullOrWhiteSpace(comment.RedditId))
+                if (string.IsNullOrWhiteSpace(comment.SourceId))
                 {
-                    errors.Add($"Post '{post.RedditId}' contains a comment without a redditId.");
+                    errors.Add($"Post '{post.SourceId}' contains a comment without a sourceId.");
                     continue;
                 }
 
-                if (!commentIds.Add(comment.RedditId))
+                if (!commentIds.Add(comment.SourceId))
                 {
-                    errors.Add($"Duplicate comment redditId '{comment.RedditId}'.");
+                    errors.Add($"Duplicate comment sourceId '{comment.SourceId}'.");
                 }
 
-                postCommentIds.Add(comment.RedditId);
+                if (comment.LikeCount < 0)
+                {
+                    errors.Add($"Comment '{comment.SourceId}' has a negative like count.");
+                }
+
+                postCommentIds.Add(comment.SourceId);
 
                 if (string.IsNullOrWhiteSpace(comment.Body))
                 {
-                    errors.Add($"Comment '{comment.RedditId}' must have a body.");
+                    errors.Add($"Comment '{comment.SourceId}' must have a body.");
                 }
             }
         }
 
         foreach (var post in snapshot.Posts)
         {
-            var validParentIds = commentsByPost[post.RedditId];
-            foreach (var comment in post.Comments.Where(comment => !string.IsNullOrWhiteSpace(comment.ParentRedditId)))
+            if (!commentsByPost.TryGetValue(post.SourceId, out var validParentIds)) continue;
+            foreach (var comment in post.Comments.Where(comment => !string.IsNullOrWhiteSpace(comment.ParentSourceId)))
             {
-                if (!validParentIds.Contains(comment.ParentRedditId!))
+                if (!validParentIds.Contains(comment.ParentSourceId!))
                 {
                     errors.Add(
-                        $"Comment '{comment.RedditId}' references parent '{comment.ParentRedditId}', which is not in post '{post.RedditId}'.");
+                        $"Comment '{comment.SourceId}' references parent '{comment.ParentSourceId}', which is not in post '{post.SourceId}'.");
                 }
             }
         }
@@ -189,38 +186,6 @@ public sealed class JsonSnapshotSource(
         {
             throw new InvalidOperationException($"Snapshot fixture '{requestedKey}' failed validation: {string.Join(" ", errors)}");
         }
-    }
-
-    private static string NormalizeSubreddit(string? subreddit)
-    {
-        var normalized = subreddit?.Trim();
-        if (string.IsNullOrWhiteSpace(normalized))
-        {
-            return "fantasyfootball";
-        }
-
-        return normalized.StartsWith("r/", StringComparison.OrdinalIgnoreCase)
-            ? normalized[2..]
-            : normalized;
-    }
-
-    private static string NormalizePostType(string? postType)
-    {
-        var normalized = postType?.Trim();
-        if (string.IsNullOrWhiteSpace(normalized))
-        {
-            return RedditPostTypes.GameThread;
-        }
-
-        return normalized.Replace(" ", string.Empty, StringComparison.OrdinalIgnoreCase) switch
-        {
-            "GameThread" => RedditPostTypes.GameThread,
-            "PostGameThread" => RedditPostTypes.PostGameThread,
-            "PostgameThread" => RedditPostTypes.PostGameThread,
-            "Normal" => RedditPostTypes.Normal,
-            "ImportantNews" => RedditPostTypes.ImportantNews,
-            _ => normalized
-        };
     }
 
     private sealed record SnapshotFixture(
@@ -234,22 +199,19 @@ public sealed class JsonSnapshotSource(
     }
 
     private sealed record SnapshotPostFixture(
-        string? RedditId,
-        string? Subreddit,
-        string? PostType,
-        string? ThreadType,
+        string? SourceId,
+        string? FeedName,
         string? Title,
         DateTimeOffset CreatedAt,
-        int Score,
         IReadOnlyList<SnapshotCommentFixture> Comments)
     {
         public IReadOnlyList<SnapshotCommentFixture> Comments { get; init; } = Comments ?? [];
     }
 
     private sealed record SnapshotCommentFixture(
-        string? RedditId,
-        string? ParentRedditId,
+        string? SourceId,
+        string? ParentSourceId,
         DateTimeOffset CreatedAt,
-        int Score,
+        int LikeCount,
         string? Body);
 }

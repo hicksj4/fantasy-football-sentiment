@@ -6,7 +6,7 @@ import type { PlayerListItem } from "@/lib/api";
 
 const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5044";
 
-export function PlayerSearch() {
+export function PlayerSearch({ snapshotKey }: { snapshotKey: string }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PlayerListItem[]>([]);
 
@@ -44,7 +44,7 @@ export function PlayerSearch() {
       {results.length > 0 ? (
         <div className="search-results">
           {results.map((player) => (
-            <Link href={`/players/${player.id}`} key={player.id} onClick={() => setQuery("")}>
+            <Link href={`/players/${player.id}?snapshot=${encodeURIComponent(snapshotKey)}`} key={player.id} onClick={() => setQuery("")}>
               <strong>{player.name}</strong>
               <span>{player.team} {player.position}</span>
             </Link>

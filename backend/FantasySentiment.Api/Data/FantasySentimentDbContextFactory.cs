@@ -9,7 +9,7 @@ public sealed class FantasySentimentDbContextFactory : IDesignTimeDbContextFacto
     {
         var options = new DbContextOptionsBuilder<FantasySentimentDbContext>()
             .UseNpgsql(Environment.GetEnvironmentVariable("DATABASE_URL")
-                      ?? "Host=localhost;Port=55432;Database=fantasy_sentiment;Username=fantasy;Password=replace-with-local-password")
+                      ?? "Host=localhost;Port=55433;Database=fantasy_bluesky;Username=fantasy;Password=replace-with-local-password")
             .Options;
 
         return new FantasySentimentDbContext(options);

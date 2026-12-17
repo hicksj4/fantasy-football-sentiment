@@ -26,12 +26,12 @@ public sealed class PlayerMention
     public required string Intent { get; set; }
     public string FantasyActions { get; set; } = string.Empty;
     public string DiscussionSignals { get; set; } = string.Empty;
-    public int RedditScore { get; set; }
-    public double VoteWeight { get; set; } = 1;
+    public int LikeCount { get; set; }
+    public double LikeWeight { get; set; } = 1;
     public double WeightedSentimentContribution { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 
     public AnalysisSnapshot? Snapshot { get; set; }
     public Player Player { get; set; } = null!;
-    public RedditComment Comment { get; set; } = null!;
+    public DiscussionComment Comment { get; set; } = null!;
 }

@@ -15,8 +15,7 @@ namespace FantasySentiment.Tests.Benchmark;
 public sealed class RealisticSnapshotProcessingTests(ITestOutputHelper output)
 {
     [Theory]
-    [InlineData("2026-week2-reddit-sample", 3, 333, "realistic-snapshot-summary")]
-    [InlineData("2026-combined-real-handpicked", 5, 639, "combined-real-snapshot-summary")]
+    [InlineData("2026-week-4", 3, 203, "synthetic-snapshot-summary")]
     [Trait("Category", "Benchmark")]
     public async Task RealisticSnapshot_ProcessesThroughSnapshotPipeline(
         string snapshotKey,
@@ -40,7 +39,7 @@ public sealed class RealisticSnapshotProcessingTests(ITestOutputHelper output)
             new TargetContextBuilder(new MentionContextExtractor()),
             new ThreadContextBuilder(),
             new FantasyIntentClassifier(new BenchmarkOptionsMonitor<IntentLexiconOptions>(corpus.IntentLexicon)),
-            new VoteWeightCalculator(),
+            new LikeWeightCalculator(),
             new SentimentScoringPolicy(),
             NullLogger<SnapshotProcessingService>.Instance);
 
@@ -138,15 +137,15 @@ public sealed class RealisticSnapshotProcessingTests(ITestOutputHelper output)
                 .GroupBy(mention => mention.PlayerId)
                 .SelectMany(group =>
                 {
-                    var totalWeight = Math.Max(group.Sum(mention => mention.VoteWeight), 0.001);
+                    var totalWeight = Math.Max(group.Sum(mention => mention.LikeWeight), 0.001);
                     return group.Select(mention => new InfluentialCommentSummary
                     {
                         Player = mention.Player.Name,
                         CommentExcerpt = Trim(mention.Comment.Body, 160),
-                        RedditScore = mention.RedditScore,
+                        LikeCount = mention.LikeCount,
                         Sentiment = mention.FinalSentimentScore,
-                        VoteWeight = mention.VoteWeight,
-                        Contribution = Math.Round((mention.FinalSentimentScore * mention.VoteWeight) / totalWeight, 3),
+                        LikeWeight = mention.LikeWeight,
+                        Contribution = Math.Round((mention.FinalSentimentScore * mention.LikeWeight) / totalWeight, 3),
                         Thread = mention.Comment.Post.Title
                     });
                 })
@@ -238,7 +237,7 @@ public sealed class RealisticSnapshotProcessingTests(ITestOutputHelper output)
         builder.AppendLine();
         foreach (var comment in report.MostInfluentialComments)
         {
-            builder.AppendLine($"- {comment.Player}: {comment.Contribution:+0.###;-0.###;0} contribution, sentiment {comment.Sentiment:+0.###;-0.###;0}, score {comment.RedditScore}, weight {comment.VoteWeight:0.###}");
+            builder.AppendLine($"- {comment.Player}: {comment.Contribution:+0.###;-0.###;0} contribution, sentiment {comment.Sentiment:+0.###;-0.###;0}, score {comment.LikeCount}, weight {comment.LikeWeight:0.###}");
             builder.AppendLine($"  - \"{comment.CommentExcerpt}\"");
             builder.AppendLine($"  - Thread: {comment.Thread}");
         }
@@ -350,9 +349,9 @@ public sealed class RealisticSnapshotProcessingTests(ITestOutputHelper output)
     {
         public string Player { get; set; } = string.Empty;
         public string CommentExcerpt { get; set; } = string.Empty;
-        public int RedditScore { get; set; }
+        public int LikeCount { get; set; }
         public double Sentiment { get; set; }
-        public double VoteWeight { get; set; }
+        public double LikeWeight { get; set; }
         public double Contribution { get; set; }
         public string Thread { get; set; } = string.Empty;
     }

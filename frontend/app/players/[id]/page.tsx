@@ -1,3 +1,4 @@
+import { PostSource } from "@/components/PostSource";
 import { MetricCard } from "@/components/MetricCard";
 import { SentimentEvidence } from "@/components/SentimentEvidence";
 import {
@@ -62,7 +63,7 @@ export default async function PlayerPage({ params, searchParams }: PageProps) {
         <MetricCard
           label="Community sentiment"
           value={player.hasScoredSentiment ? player.communitySentiment.toFixed(2) : "Insufficient"}
-          detail={player.hasScoredSentiment ? `Voting effect ${formatSigned(player.votingEffect)}` : "No scored sentiment evidence"}
+          detail={player.hasScoredSentiment ? `Like effect ${formatSigned(player.likeEffect)}` : "No scored sentiment evidence"}
         />
         <MetricCard
           label="Confidence"
@@ -92,15 +93,15 @@ export default async function PlayerPage({ params, searchParams }: PageProps) {
               hasScoredSentiment={player.hasScoredSentiment}
               scoredMentionCount={player.scoredMentionCount}
               totalMentionCount={player.totalMentionCount || player.mentions}
-              help="Sentiment weighted by Reddit voting, with diminishing returns."
+              help="Sentiment weighted by Bluesky likes, with diminishing returns."
             />
             <ScoreStat
-              label="Voting Effect"
-              value={player.votingEffect}
+              label="Like Effect"
+              value={player.likeEffect}
               hasScoredSentiment={player.hasScoredSentiment}
               scoredMentionCount={player.scoredMentionCount}
               totalMentionCount={player.totalMentionCount || player.mentions}
-              help="How much Reddit voting moved community sentiment away from the unweighted average."
+              help="How much Bluesky likes moved community sentiment away from the unweighted average."
             />
           </div>
 
@@ -206,7 +207,7 @@ function ScoreStat({
       </div>
       <SentimentEvidence
         value={value}
-        kind={label === "Voting Effect" ? "change" : "sentiment"}
+        kind={label === "Like Effect" ? "change" : "sentiment"}
         hasScoredSentiment={hasScoredSentiment}
         scoredMentionCount={scoredMentionCount}
         totalMentionCount={totalMentionCount}
@@ -228,18 +229,18 @@ function CommentCard({
     <article className="comment-card">
       <div className="comment-card-heading">
         <span>{title}</span>
-        {comment ? <strong>Score {comment.redditScore}</strong> : null}
+        {comment ? <strong>{comment.likeCount} likes</strong> : null}
       </div>
       {comment ? (
         <>
           <blockquote>{comment.commentExcerpt}</blockquote>
           <div className="comment-metrics">
             <span>Target sentiment {formatSigned(comment.finalSentimentScore)}</span>
-            <span>Vote weight {comment.voteWeight.toFixed(2)}</span>
+            <span>Like weight {comment.likeWeight.toFixed(2)}</span>
             <span>Contribution {formatSigned(comment.communityContribution)}</span>
             <span>{comment.targetAttributionMethod} • {(comment.targetConfidence * 100).toFixed(0)}%</span>
           </div>
-          <div className="thread-title">r/{comment.subreddit} • {comment.postTitle}</div>
+          <PostSource post={comment} />
         </>
       ) : (
         <p className="influence-empty">{emptyText}</p>
@@ -288,7 +289,7 @@ function CommentAnalysisSection({
             label="Sort"
             links={[
               ["Influence", buildMentionHref(snapshotKey, filter, "influence", 1), sort === "influence"],
-              ["Reddit score", buildMentionHref(snapshotKey, filter, "reddit-score", 1), sort === "reddit-score"],
+              ["Likes", buildMentionHref(snapshotKey, filter, "likes", 1), sort === "likes"],
               ["Confidence", buildMentionHref(snapshotKey, filter, "confidence", 1), sort === "confidence"]
             ]}
           />
@@ -349,7 +350,7 @@ function MentionAnalysisCard({ item }: { item: PlayerMentionAnalysis }) {
         <span className={`disposition-badge ${isScored ? "scored" : "mention-only"}`}>
           {isScored ? "Scored" : "Mention only"}
         </span>
-        <strong>Score {item.redditScore}</strong>
+        <strong>{item.likeCount} likes</strong>
       </div>
 
       {hasInheritedParent ? (
@@ -370,7 +371,7 @@ function MentionAnalysisCard({ item }: { item: PlayerMentionAnalysis }) {
         <span>Semantic {(item.semanticConfidence * 100).toFixed(0)}%</span>
         <span>Target {(item.targetConfidence * 100).toFixed(0)}%</span>
         <span>{item.targetAttributionMethod}</span>
-        <span>Vote weight {item.voteWeight.toFixed(2)}</span>
+        <span>Like weight {item.likeWeight.toFixed(2)}</span>
         <span>{isScored && item.weightedContribution !== null ? `Weighted contribution ${formatSigned(item.weightedContribution)}` : "Weighted contribution Not scored"}</span>
         <span>{item.fantasyOutlook}</span>
       </div>
@@ -381,7 +382,7 @@ function MentionAnalysisCard({ item }: { item: PlayerMentionAnalysis }) {
         <LabelList title="Reasons" values={item.reasons.length > 0 ? item.reasons : [item.analysisDispositionReason]} />
       </div>
 
-      <div className="thread-title">r/{item.subreddit} • {item.postTitle}</div>
+      <PostSource post={item} />
     </article>
   );
 }
@@ -411,7 +412,7 @@ function normalizeMentionFilter(value?: string) {
 }
 
 function normalizeMentionSort(value?: string) {
-  return value === "reddit-score" || value === "confidence" ? value : "influence";
+  return value === "likes" || value === "confidence" ? value : "influence";
 }
 
 function positiveInteger(value: string | undefined, fallback: number) {

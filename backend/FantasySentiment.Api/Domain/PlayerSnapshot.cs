@@ -15,9 +15,9 @@ public sealed class PlayerSnapshot
     public double RawSentimentScore { get; set; }
     public double SentimentScore { get; set; }
     public double CommunitySentimentScore { get; set; }
-    public int TotalRedditScore { get; set; }
-    public double TotalVoteWeight { get; set; }
-    public double AverageVoteWeight { get; set; }
+    public int TotalLikes { get; set; }
+    public double TotalLikeWeight { get; set; }
+    public double AverageLikeWeight { get; set; }
     public double SampleStrengthScore { get; set; }
     public string Confidence { get; set; } = "Low";
     public int AddCount { get; set; }

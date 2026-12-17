@@ -73,7 +73,7 @@ public sealed class PlayerMentionAnalysisTests
             snapshot.Key,
             player.Id,
             null,
-            "reddit-score",
+            "likes",
             1,
             20,
             CancellationToken.None);
@@ -101,7 +101,7 @@ public sealed class PlayerMentionAnalysisTests
             0,
             1.9,
             targetAttributionMethod: TargetAttributionMethods.ParentInherited,
-            parentRedditId: "parent",
+            parentSourceId: "parent",
             parentBody: "Player looked bad on the first drive.");
         await db.SaveChangesAsync();
 
@@ -130,8 +130,8 @@ public sealed class PlayerMentionAnalysisTests
         AddMention(db, snapshot, post, player, "three", "Player three.", 3, 0.3, 1);
         await db.SaveChangesAsync();
 
-        var firstPage = await CreateQuery(db).GetPlayerMentionsAsync(snapshot.Key, player.Id, null, "reddit-score", 1, 2, CancellationToken.None);
-        var secondPage = await CreateQuery(db).GetPlayerMentionsAsync(snapshot.Key, player.Id, null, "reddit-score", 2, 2, CancellationToken.None);
+        var firstPage = await CreateQuery(db).GetPlayerMentionsAsync(snapshot.Key, player.Id, null, "likes", 1, 2, CancellationToken.None);
+        var secondPage = await CreateQuery(db).GetPlayerMentionsAsync(snapshot.Key, player.Id, null, "likes", 2, 2, CancellationToken.None);
 
         Assert.NotNull(firstPage);
         Assert.NotNull(secondPage);
@@ -213,7 +213,7 @@ public sealed class PlayerMentionAnalysisTests
             snapshotProcessingOptions: Options.Create(new SnapshotProcessingOptions()));
     }
 
-    private static (AnalysisSnapshot Snapshot, Player Player, RedditPost Post) AddSnapshotPlayerAndPost(
+    private static (AnalysisSnapshot Snapshot, Player Player, DiscussionThread Post) AddSnapshotPlayerAndPost(
         FantasySentimentDbContext db,
         string key)
     {
@@ -234,11 +234,11 @@ public sealed class PlayerMentionAnalysisTests
             Position = "RB",
             IsActive = true
         };
-        var post = new RedditPost
+        var post = new DiscussionThread
         {
             Snapshot = snapshot,
-            RedditId = $"post-{key}",
-            Subreddit = "fantasyfootball",
+            SourceId = $"post-{key}",
+            FeedName = "fantasyfootball",
             Title = "Game thread",
             CreatedAt = now,
             CommentCount = 1
@@ -251,40 +251,40 @@ public sealed class PlayerMentionAnalysisTests
     private static void AddMention(
         FantasySentimentDbContext db,
         AnalysisSnapshot snapshot,
-        RedditPost post,
+        DiscussionThread post,
         Player player,
-        string redditId,
+        string sourceId,
         string body,
-        int redditScore,
+        int likeCount,
         double sentiment,
-        double voteWeight,
+        double likeWeight,
         double semanticConfidence = 0.85,
         string disposition = AnalysisDispositions.Scored,
         string reason = AnalysisDispositionReasons.Scored,
         string targetAttributionMethod = TargetAttributionMethods.Explicit,
-        string? parentRedditId = null,
+        string? parentSourceId = null,
         string? parentBody = null)
     {
-        if (!string.IsNullOrWhiteSpace(parentRedditId) && !string.IsNullOrWhiteSpace(parentBody))
+        if (!string.IsNullOrWhiteSpace(parentSourceId) && !string.IsNullOrWhiteSpace(parentBody))
         {
-            db.RedditComments.Add(new RedditComment
+            db.DiscussionComments.Add(new DiscussionComment
             {
-                RedditId = parentRedditId,
+                SourceId = parentSourceId,
                 Post = post,
                 Body = parentBody,
                 CreatedAt = snapshot.CreatedAt,
-                Score = 1
+                LikeCount = 1
             });
         }
 
-        var comment = new RedditComment
+        var comment = new DiscussionComment
         {
-            RedditId = $"{snapshot.Key}-{redditId}",
+            SourceId = $"{snapshot.Key}-{sourceId}",
             Post = post,
-            ParentRedditId = parentRedditId,
+            ParentSourceId = parentSourceId,
             Body = body,
-            CreatedAt = snapshot.CreatedAt.AddMinutes(db.RedditComments.Local.Count + 1),
-            Score = redditScore
+            CreatedAt = snapshot.CreatedAt.AddMinutes(db.DiscussionComments.Local.Count + 1),
+            LikeCount = likeCount
         };
         db.PlayerMentions.Add(new PlayerMention
         {
@@ -311,9 +311,9 @@ public sealed class PlayerMentionAnalysisTests
             Intent = FantasyIntents.General,
             FantasyActions = FantasyActions.Add,
             DiscussionSignals = FantasyDiscussionSignals.Injury,
-            RedditScore = redditScore,
-            VoteWeight = voteWeight,
-            WeightedSentimentContribution = Math.Round(sentiment * voteWeight, 3)
+            LikeCount = likeCount,
+            LikeWeight = likeWeight,
+            WeightedSentimentContribution = Math.Round(sentiment * likeWeight, 3)
         });
     }
 }

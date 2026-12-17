@@ -1,27 +1,30 @@
+import { PostSource } from "@/components/PostSource";
 import Link from "next/link";
 import type { DashboardHighlightPlayer, DashboardHighlights } from "@/lib/api";
 import { ScorePill } from "@/components/ScorePill";
 
 type HighlightCardsProps = {
   highlights: DashboardHighlights;
+  snapshotKey: string;
 };
 
 type HighlightCardProps = {
   title: string;
+  snapshotKey: string;
   player: DashboardHighlightPlayer | null;
   tone: "positive" | "negative";
 };
 
-export function HighlightCards({ highlights }: HighlightCardsProps) {
+export function HighlightCards({ highlights, snapshotKey }: HighlightCardsProps) {
   return (
     <section className="highlight-grid" aria-label="Sentiment highlights">
-      <HighlightCard title="Top Positive Impact" player={highlights.positive} tone="positive" />
-      <HighlightCard title="Top Negative Impact" player={highlights.negative} tone="negative" />
+      <HighlightCard snapshotKey={snapshotKey} title="Top Positive Impact" player={highlights.positive} tone="positive" />
+      <HighlightCard snapshotKey={snapshotKey} title="Top Negative Impact" player={highlights.negative} tone="negative" />
     </section>
   );
 }
 
-function HighlightCard({ title, player, tone }: HighlightCardProps) {
+function HighlightCard({ title, player, tone, snapshotKey }: HighlightCardProps) {
   if (!player) {
     return (
       <article className={`highlight-card ${tone}`}>
@@ -42,7 +45,7 @@ function HighlightCard({ title, player, tone }: HighlightCardProps) {
       <div className="highlight-topline">
         <div>
           <div className="highlight-kicker">{title}</div>
-          <Link className="highlight-name" href={`/players/${player.playerId}`}>
+          <Link className="highlight-name" href={`/players/${player.playerId}?snapshot=${encodeURIComponent(snapshotKey)}`}>
             {player.name}
           </Link>
           <div className="highlight-meta">{player.team} • {player.position}</div>
@@ -78,20 +81,20 @@ function HighlightCard({ title, player, tone }: HighlightCardProps) {
           <>
             <blockquote>{influence.commentExcerpt}</blockquote>
             <div className="influence-metrics">
-              <span>▲ {influence.redditScore}</span>
+              <span>{influence.likeCount} likes</span>
               <span>Sentiment {formatSigned(influence.sentiment)}</span>
               <span>
                 Impact {formatSigned(influence.sentimentContribution)}
                 <span
                   className="info-dot"
-                  title="This is how much this comment contributes to the player's community sentiment after Reddit vote weighting."
+                  title="This is how much this comment contributes to the player's community sentiment after weighting by Bluesky likes."
                   aria-label="Impact explanation"
                 >
                   i
                 </span>
               </span>
             </div>
-            <div className="thread-title">Thread: {influence.postTitle}</div>
+            <PostSource post={influence} />
           </>
         ) : (
           <p className="influence-empty">No qualifying comment in this window.</p>
@@ -128,7 +131,7 @@ function summaryFor(player: DashboardHighlightPlayer, tone: "positive" | "negati
       return "League winner energy 🔥";
     }
     if (magnitude >= 0.25) {
-      return "Reddit loves him 📈";
+      return "Fans love him 📈";
     }
     return "We're so back 🚀";
   }
@@ -140,7 +143,7 @@ function summaryFor(player: DashboardHighlightPlayer, tone: "positive" | "negati
     return "Panic mode activated 🚨";
   }
   if (magnitude >= 0.25) {
-    return "Reddit is not happy 📉";
+    return "Fans are unhappy 📉";
   }
   return "It's getting ugly 😬";
 }

@@ -75,15 +75,15 @@ public sealed class SnapshotAggregationService(
             snapshot.SentimentScore = hasScoredSentiment
                 ? Math.Round(scoredMentions.Average(mention => mention.FinalSentimentScore), 3)
                 : 0;
-            snapshot.TotalRedditScore = recentMentions.Sum(mention => mention.RedditScore);
-            snapshot.TotalVoteWeight = Math.Round(scoredMentions.Sum(mention => mention.VoteWeight), 3);
-            snapshot.AverageVoteWeight = hasScoredSentiment
-                ? Math.Round(scoredMentions.Average(mention => mention.VoteWeight), 3)
+            snapshot.TotalLikes = recentMentions.Sum(mention => mention.LikeCount);
+            snapshot.TotalLikeWeight = Math.Round(scoredMentions.Sum(mention => mention.LikeWeight), 3);
+            snapshot.AverageLikeWeight = hasScoredSentiment
+                ? Math.Round(scoredMentions.Average(mention => mention.LikeWeight), 3)
                 : 0;
-            snapshot.CommunitySentimentScore = snapshot.TotalVoteWeight == 0
+            snapshot.CommunitySentimentScore = snapshot.TotalLikeWeight == 0
                 ? 0
-                : Math.Round(scoredMentions.Sum(mention => mention.WeightedSentimentContribution) / snapshot.TotalVoteWeight, 3);
-            var sampleConfidence = SampleConfidenceCalculator.Calculate(scoredMentions.Count, snapshot.TotalVoteWeight);
+                : Math.Round(scoredMentions.Sum(mention => mention.WeightedSentimentContribution) / snapshot.TotalLikeWeight, 3);
+            var sampleConfidence = SampleConfidenceCalculator.Calculate(scoredMentions.Count, snapshot.TotalLikeWeight);
             snapshot.SampleStrengthScore = sampleConfidence.SampleStrengthScore;
             snapshot.Confidence = sampleConfidence.Confidence;
             snapshot.AddCount = CountAction(recentMentions, FantasyActions.Add);

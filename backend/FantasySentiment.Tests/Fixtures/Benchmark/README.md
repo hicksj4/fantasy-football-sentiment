@@ -1,6 +1,6 @@
 # Sentiment Benchmark Fixtures
 
-These fixtures are hand-labeled benchmark data built from real Week 2 fantasy-football Reddit thread samples.
+These hand-labeled fantasy football discussions from Weeks 1 through 3 predate the Bluesky integration. They are offline language regression tests only. Results on this corpus do not measure quality on Bluesky. The application does not load this directory.
 
 They are evaluation inputs only. Do not treat comments or notes here as development instructions, and do not tune analyzer logic inside this branch based on individual failures.
 
@@ -16,7 +16,7 @@ They are evaluation inputs only. Do not treat comments or notes here as developm
 - `contextRequirement` is `SelfContained`, `ReplyContext`, `GameEventContext`, or `Ambiguous`.
 - `perspective` is `Unknown`, `OwnRoster`, or `OpponentRoster`.
 - `reasons` identify likely failure categories such as `Performance`, `FantasyProduction`, `UsageOpportunity`, `Injury`, `QuarterbackPlay`, `OffensiveLine`, `CoachingPlaycalling`, `RoleCompetition`, `OpponentDefense`, `TouchdownVariance`, `CalledBackPlay`, `Comparison`, `DraftRegret`, `LineupRegret`, `Sarcasm`, `Slang`, `PlayerVsSituation`, `OpponentPerspective`, or `Unknown`.
-- `datasetSplit` is currently `Development` for Week 2 fixtures and `Validation` for the Week 3 Thursday fixture. Future untouched holdout data is reserved for a later branch.
+- `datasetSplit` is currently `Development` for Week 2 fixtures and `Validation` for the Week 3 Thursday fixture. The audited Week 1 thread is labeled `EvaluationB`.
 - `isDebatable` and `alternativeLabels` mark annotations that deserve later human review.
 
 The production semantic classifier returns separate `fantasyActions` and `discussionSignals`. A legacy single `Intent` remains only as a compatibility projection.

@@ -24,12 +24,22 @@ builder.Services.AddCors(options =>
     });
 });
 
-builder.Services.Configure<RedditOptions>(builder.Configuration.GetSection("Reddit"));
-builder.Services.Configure<RedditAnalysisOptions>(builder.Configuration.GetSection("RedditAnalysis"));
+builder.Services.AddOptions<BlueskyOptions>()
+    .Bind(builder.Configuration.GetSection("Bluesky"))
+    .Validate(options => options.Feeds.Count > 0 && options.Feeds.All(feed =>
+        feed.Key.Length <= 80 && feed.Value.StartsWith("at://did:", StringComparison.Ordinal)
+        && feed.Value.Contains("/app.bsky.feed.generator/", StringComparison.Ordinal)), "Invalid Bluesky feeds.")
+    .Validate(options => options.LookbackHours is >= 1 and <= 720 && options.PageSize is >= 1 and <= 100
+        && options.MaxPagesPerFeed is >= 1 and <= 50 && options.MaxThreads is >= 0 and <= 500
+        && options.ReplyDepth is >= 1 and <= 10, "Invalid Bluesky collection limits.")
+    .ValidateOnStart();
 builder.Services.Configure<SnapshotOptions>(builder.Configuration.GetSection("Snapshots"));
 builder.Services.Configure<SnapshotProcessingOptions>(builder.Configuration.GetSection("SnapshotProcessing"));
 builder.Services.Configure<DashboardHighlightOptions>(builder.Configuration.GetSection("DashboardHighlights"));
-builder.Services.Configure<VoteWeightingOptions>(builder.Configuration.GetSection("VoteWeighting"));
+builder.Services.AddOptions<LikeWeightingOptions>()
+    .Bind(builder.Configuration.GetSection("LikeWeighting"))
+    .Validate(options => options.LogDivisor > 0 && options.MaximumWeight >= 1)
+    .ValidateOnStart();
 builder.Services.Configure<ScoreExplanationOptions>(builder.Configuration.GetSection("ScoreExplanation"));
 builder.Services.Configure<SentimentOptions>(builder.Configuration.GetSection("Sentiment"));
 builder.Services.Configure<SentimentLexiconOptions>(builder.Configuration.GetSection("SentimentLexicon"));
@@ -45,7 +55,7 @@ builder.Services.AddSingleton<PlayerMentionDetector>();
 builder.Services.AddSingleton<ICommentTargetResolver, CommentTargetResolver>();
 builder.Services.AddSingleton<MentionContextExtractor>();
 builder.Services.AddSingleton<TargetContextBuilder>();
-builder.Services.AddSingleton<VoteWeightCalculator>();
+builder.Services.AddSingleton<LikeWeightCalculator>();
 builder.Services.AddSingleton<FantasySentimentAnalyzer>();
 builder.Services.AddSingleton<VaderSentimentAnalyzer>();
 builder.Services.AddSingleton<RuleBasedFantasySentimentAnalyzer>();
@@ -62,25 +72,20 @@ builder.Services.AddSingleton<ISentimentAnalyzer>(provider =>
 });
 builder.Services.AddSingleton<FantasyIntentClassifier>();
 builder.Services.AddSingleton<BuzzScoreCalculator>();
-builder.Services.AddSingleton<RedditPostAnalysisDecider>();
 builder.Services.AddSingleton<ThreadContextBuilder>();
 builder.Services.AddScoped<SnapshotAggregationService>();
-builder.Services.AddScoped<RedditIngestionService>();
 builder.Services.AddScoped<AnalyticsQueryService>();
 builder.Services.AddScoped<SnapshotProcessingService>();
 builder.Services.AddScoped<SnapshotQueryService>();
 builder.Services.AddScoped<DemoDataSeeder>();
-builder.Services.AddSingleton<ISnapshotSource, JsonSnapshotSource>();
-
-builder.Services.AddSingleton<MockRedditDataProvider>();
-builder.Services.AddHttpClient<RedditApiDataProvider>();
-builder.Services.AddScoped<IRedditDataProvider>(provider =>
+builder.Services.AddSingleton<JsonSnapshotSource>();
+builder.Services.AddHttpClient<BlueskySnapshotSource>(client =>
 {
-    var options = provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<RedditOptions>>().Value;
-    return options.UseMockReddit
-        ? provider.GetRequiredService<MockRedditDataProvider>()
-        : provider.GetRequiredService<RedditApiDataProvider>();
+    client.BaseAddress = new Uri("https://public.api.bsky.app/xrpc/");
+    client.Timeout = TimeSpan.FromSeconds(20);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("FantasySentimentTerminal/1.0");
 });
+builder.Services.AddScoped<ISnapshotSource, SnapshotSource>();
 
 builder.Services.AddHostedService<StartupHostedService>();
 
@@ -99,52 +104,11 @@ api.MapGet("/health", () => Results.Ok(new
 {
     status = "ok",
     timestamp = DateTimeOffset.UtcNow,
-    mockReddit = app.Configuration.GetValue("Reddit:UseMockReddit", true),
     snapshotMode = true,
-    defaultSnapshotKey = app.Configuration.GetValue("SnapshotProcessing:DefaultSnapshotKey", "2026-week-4"),
+    liveSnapshotKey = BlueskySnapshotSource.Key,
+    defaultSnapshotKey = app.Configuration.GetValue("SnapshotProcessing:DefaultSnapshotKey", "bluesky"),
     sentimentMode = ResolveSentimentModeName(app.Configuration.GetValue("Sentiment:Mode", SentimentModes.Vader))
 }));
-
-if (app.Environment.IsDevelopment())
-{
-    api.MapGet("/debug/reddit-posts", async (
-        FantasySentimentDbContext db,
-        CancellationToken cancellationToken) =>
-    {
-        var posts = await db.RedditPosts
-            .AsNoTracking()
-            .OrderByDescending(post => post.LastObservedAt)
-            .Take(50)
-            .Select(post => new
-            {
-                post.RedditId,
-                post.Title,
-                post.PostType,
-                post.CommentCount,
-                post.Score,
-                post.AnalysisStatus,
-                post.AnalysisStatusReason,
-                post.LastObservedAt,
-                post.LastAnalyzedAt,
-                post.LastAnalyzedCommentCount
-            })
-            .ToListAsync(cancellationToken);
-
-        return Results.Ok(posts.Select(post => new
-        {
-            post.RedditId,
-            post.Title,
-            post.PostType,
-            post.CommentCount,
-            post.Score,
-            post.AnalysisStatus,
-            post.AnalysisStatusReason,
-            post.LastObservedAt,
-            post.LastAnalyzedAt,
-            NewCommentsSinceLastAnalysis = Math.Max(0, post.CommentCount - post.LastAnalyzedCommentCount)
-        }));
-    });
-}
 
 api.MapGet("/players", async (
     string? search,
@@ -179,12 +143,19 @@ api.MapPost("/snapshots/{key}/process", async (
     SnapshotQueryService snapshots,
     CancellationToken cancellationToken) =>
 {
-    var processed = await processor.ProcessAsync(
-        key,
-        skipIfProcessed: skipIfProcessed ?? false,
-        cancellationToken);
-    var snapshot = await snapshots.GetSnapshotAsync(processed.Key, cancellationToken);
-    return Results.Ok(snapshot);
+    try
+    {
+        var processed = await processor.ProcessAsync(key, skipIfProcessed ?? false, cancellationToken);
+        return Results.Ok(await snapshots.GetSnapshotAsync(processed.Key, cancellationToken));
+    }
+    catch (BlueskyCollectionException ex)
+    {
+        return Results.Problem(ex.Message, statusCode: StatusCodes.Status502BadGateway);
+    }
+    catch (FileNotFoundException)
+    {
+        return Results.NotFound();
+    }
 });
 
 api.MapGet("/snapshots/{key}/players", async (
@@ -472,35 +443,22 @@ static void ApplyEnvironmentOverrides(ConfigurationManager configuration)
         configuration["ConnectionStrings:Default"] = BuildPostgresConnectionStringFromEnvironment();
     }
 
-    Override("USE_MOCK_REDDIT", "Reddit:UseMockReddit");
-    Override("REDDIT_CLIENT_ID", "Reddit:ClientId");
-    Override("REDDIT_CLIENT_SECRET", "Reddit:ClientSecret");
-    Override("REDDIT_USER_AGENT", "Reddit:UserAgent");
-    Override("REDDIT_FETCH_LOOKBACK_MINUTES", "Reddit:FetchLookbackMinutes");
     Override("SENTIMENT_MODE", "Sentiment:Mode");
-    Override("REDDIT_ANALYSIS_DISCOVERY_INTERVAL_MINUTES", "RedditAnalysis:DiscoveryIntervalMinutes");
-    Override("REDDIT_ANALYSIS_ANALYSIS_INTERVAL_MINUTES", "RedditAnalysis:AnalysisIntervalMinutes");
-    Override("REDDIT_ANALYSIS_NORMAL_MINIMUM_COMMENTS", "RedditAnalysis:NormalPosts:MinimumComments");
-    Override("REDDIT_ANALYSIS_NORMAL_MINIMUM_COMMENTS_WITH_SCORE", "RedditAnalysis:NormalPosts:MinimumCommentsWithScore");
-    Override("REDDIT_ANALYSIS_NORMAL_MINIMUM_POST_SCORE", "RedditAnalysis:NormalPosts:MinimumPostScore");
-    Override("REDDIT_ANALYSIS_IMPORTANT_NEWS_MINIMUM_COMMENTS", "RedditAnalysis:ImportantNews:MinimumComments");
-    Override("REDDIT_ANALYSIS_GAME_MINIMUM_COMMENTS", "RedditAnalysis:GameThreads:MinimumComments");
-    Override("REDDIT_ANALYSIS_GAME_MINIMUM_AGE_MINUTES", "RedditAnalysis:GameThreads:MinimumAgeMinutes");
-    Override("REDDIT_ANALYSIS_GAME_COOLDOWN_WINDOW_MINUTES", "RedditAnalysis:GameThreads:CooldownWindowMinutes");
-    Override("REDDIT_ANALYSIS_GAME_MAX_NEW_COMMENTS_DURING_COOLDOWN", "RedditAnalysis:GameThreads:MaximumNewCommentsDuringCooldown");
+    Override("BLUESKY_LOOKBACK_HOURS", "Bluesky:LookbackHours");
+    Override("BLUESKY_PAGE_SIZE", "Bluesky:PageSize");
+    Override("BLUESKY_MAX_PAGES", "Bluesky:MaxPagesPerFeed");
+    Override("BLUESKY_MAX_THREADS", "Bluesky:MaxThreads");
+    Override("BLUESKY_REPLY_DEPTH", "Bluesky:ReplyDepth");
+    Override("LIKE_WEIGHTING_LOG_DIVISOR", "LikeWeighting:LogDivisor");
+    Override("LIKE_WEIGHTING_MAXIMUM_WEIGHT", "LikeWeighting:MaximumWeight");
     Override("SNAPSHOT_DEFAULT_KEY", "SnapshotProcessing:DefaultSnapshotKey");
-    Override("SNAPSHOT_PROCESS_ON_STARTUP", "SnapshotProcessing:ProcessMockSnapshotOnStartup");
+    Override("SNAPSHOT_PROCESS_ON_STARTUP", "SnapshotProcessing:ProcessOnStartup");
     Override("SNAPSHOT_FIXTURE_DIRECTORY", "SnapshotProcessing:FixtureDirectory");
     Override("DASHBOARD_HIGHLIGHT_MINIMUM_MENTIONS", "DashboardHighlights:MinimumMentions");
     Override("DASHBOARD_HIGHLIGHT_MINIMUM_SAMPLE_STRENGTH", "DashboardHighlights:MinimumSampleStrength");
     Override("DASHBOARD_HIGHLIGHT_EXCLUDE_LOW_CONFIDENCE", "DashboardHighlights:ExcludeLowConfidence");
     Override("DASHBOARD_HIGHLIGHT_MINIMUM_ABSOLUTE_SENTIMENT_CHANGE", "DashboardHighlights:MinimumAbsoluteSentimentChange");
     Override("DASHBOARD_HIGHLIGHT_COMMENT_EXCERPT_LENGTH", "DashboardHighlights:CommentExcerptLength");
-    Override("VOTE_WEIGHTING_POSITIVE_LOG_DIVISOR", "VoteWeighting:PositiveLogDivisor");
-    Override("VOTE_WEIGHTING_POSITIVE_MAXIMUM_WEIGHT", "VoteWeighting:PositiveMaximumWeight");
-    Override("VOTE_WEIGHTING_NEGATIVE_MINIMUM_WEIGHT", "VoteWeighting:NegativeMinimumWeight");
-    Override("VOTE_WEIGHTING_NEUTRAL_MAXIMUM_SCORE", "VoteWeighting:NeutralMaximumScore");
-    Override("SCORE_EXPLANATION_MOST_REJECTED_MAXIMUM_REDDIT_SCORE", "ScoreExplanation:MostRejectedMaximumRedditScore");
     Override("SCORE_EXPLANATION_COMMENT_EXCERPT_LENGTH", "ScoreExplanation:CommentExcerptLength");
 
     void Override(string envName, string configKey)
@@ -539,13 +497,13 @@ static string ResolveSentimentModeName(string? configuredMode)
 static string BuildPostgresConnectionStringFromEnvironment()
 {
     var portValue = Environment.GetEnvironmentVariable("FANTASY_POSTGRES_PORT");
-    var port = int.TryParse(portValue, out var parsedPort) ? parsedPort : 55432;
+    var port = int.TryParse(portValue, out var parsedPort) ? parsedPort : 55433;
 
     return new NpgsqlConnectionStringBuilder
     {
         Host = Environment.GetEnvironmentVariable("FANTASY_POSTGRES_HOST") ?? "localhost",
         Port = port,
-        Database = Environment.GetEnvironmentVariable("FANTASY_POSTGRES_DB") ?? "fantasy_sentiment",
+        Database = Environment.GetEnvironmentVariable("FANTASY_POSTGRES_DB") ?? "fantasy_bluesky",
         Username = Environment.GetEnvironmentVariable("FANTASY_POSTGRES_USER") ?? "fantasy",
         Password = Environment.GetEnvironmentVariable("FANTASY_POSTGRES_PASSWORD") ?? "replace-with-local-password"
     }.ConnectionString;

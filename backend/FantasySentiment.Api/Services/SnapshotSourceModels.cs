@@ -1,5 +1,3 @@
-using FantasySentiment.Api.Domain;
-
 namespace FantasySentiment.Api.Services;
 
 public sealed record SnapshotSourceData(
@@ -10,19 +8,17 @@ public sealed record SnapshotSourceData(
     IReadOnlyList<SnapshotSourcePost> Posts);
 
 public sealed record SnapshotSourcePost(
-    string RedditId,
+    string SourceId,
     string Title,
     DateTimeOffset CreatedAt,
-    int Score,
     IReadOnlyList<SnapshotSourceComment> Comments,
-    string Subreddit = "fantasyfootball",
-    string PostType = RedditPostTypes.GameThread);
+    string FeedName = "Synthetic");
 
 public sealed record SnapshotSourceComment(
-    string RedditId,
-    string? ParentRedditId,
+    string SourceId,
+    string? ParentSourceId,
     DateTimeOffset CreatedAt,
-    int Score,
+    int LikeCount,
     string Body);
 
 public interface ISnapshotSource

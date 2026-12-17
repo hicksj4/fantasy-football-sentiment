@@ -57,8 +57,8 @@ function Clear-Artifacts {
         "sentiment-benchmark.json",
         "sentiment-evaluation-b.md",
         "sentiment-evaluation-b.json",
-        "realistic-snapshot-summary.md",
-        "realistic-snapshot-summary.json"
+        "synthetic-snapshot-summary.md",
+        "synthetic-snapshot-summary.json"
     )
 
     foreach ($item in Get-ChildItem -LiteralPath $artifacts.Path -Force) {

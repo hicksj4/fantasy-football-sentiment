@@ -25,17 +25,16 @@ public sealed class SnapshotProcessingTests
               "week": 4,
               "posts": [
                 {
-                  "redditId": "post-a",
-                  "subreddit": "minnesotavikings",
+                  "sourceId": "post-a",
+                  "feedName": "minnesotavikings",
                   "title": "Thread A",
                   "createdAt": "2026-09-20T17:00:00Z",
-                  "score": 12,
                   "comments": [
                     {
-                      "redditId": "comment-a",
-                      "parentRedditId": null,
+                      "sourceId": "comment-a",
+                      "parentSourceId": null,
                       "createdAt": "2026-09-20T17:01:00Z",
-                      "score": 5,
+                      "likeCount": 5,
                       "body": "CMC is elite."
                     }
                   ]
@@ -49,7 +48,7 @@ public sealed class SnapshotProcessingTests
 
         Assert.Equal("parse-test", snapshot.Key);
         Assert.Single(snapshot.Posts);
-        Assert.Equal("minnesotavikings", snapshot.Posts[0].Subreddit);
+        Assert.Equal("minnesotavikings", snapshot.Posts[0].FeedName);
         Assert.Single(snapshot.Posts[0].Comments);
     }
 
@@ -66,13 +65,12 @@ public sealed class SnapshotProcessingTests
               "week": 4,
               "posts": [
                 {
-                  "redditId": "post-a",
+                  "sourceId": "post-a",
                   "title": "Thread A",
                   "createdAt": "2026-09-20T17:00:00Z",
-                  "score": 12,
                   "comments": [
-                    { "redditId": "dup", "parentRedditId": null, "createdAt": "2026-09-20T17:01:00Z", "score": 1, "body": "CMC is elite." },
-                    { "redditId": "dup", "parentRedditId": null, "createdAt": "2026-09-20T17:02:00Z", "score": 1, "body": "Jefferson is washed." }
+                    { "sourceId": "dup", "parentSourceId": null, "createdAt": "2026-09-20T17:01:00Z", "likeCount": 1, "body": "CMC is elite." },
+                    { "sourceId": "dup", "parentSourceId": null, "createdAt": "2026-09-20T17:02:00Z", "likeCount": 1, "body": "Jefferson is washed." }
                   ]
                 }
               ]
@@ -83,7 +81,7 @@ public sealed class SnapshotProcessingTests
         var error = await Assert.ThrowsAsync<InvalidOperationException>(
             () => source.LoadAsync("bad-duplicates", CancellationToken.None));
 
-        Assert.Contains("Duplicate comment redditId", error.Message);
+        Assert.Contains("Duplicate comment sourceId", error.Message);
     }
 
     [Fact]
@@ -99,12 +97,11 @@ public sealed class SnapshotProcessingTests
               "week": 4,
               "posts": [
                 {
-                  "redditId": "post-a",
+                  "sourceId": "post-a",
                   "title": "Thread A",
                   "createdAt": "2026-09-20T17:00:00Z",
-                  "score": 12,
                   "comments": [
-                    { "redditId": "comment-a", "parentRedditId": "missing", "createdAt": "2026-09-20T17:01:00Z", "score": 1, "body": "CMC is elite." }
+                    { "sourceId": "comment-a", "parentSourceId": "missing", "createdAt": "2026-09-20T17:01:00Z", "likeCount": 1, "body": "CMC is elite." }
                   ]
                 }
               ]
@@ -129,8 +126,8 @@ public sealed class SnapshotProcessingTests
         await processor.ProcessAsync("2026-week-4", skipIfProcessed: false, CancellationToken.None);
 
         Assert.Equal(1, await db.AnalysisSnapshots.CountAsync());
-        Assert.Equal(3, await db.RedditPosts.CountAsync(post => post.SnapshotId != null));
-        Assert.Equal(9, await db.RedditComments.CountAsync());
+        Assert.Equal(3, await db.DiscussionThreads.CountAsync(post => post.SnapshotId != null));
+        Assert.Equal(9, await db.DiscussionComments.CountAsync());
         Assert.Equal(9, await db.PlayerMentions.CountAsync());
         Assert.Equal(4, await db.SnapshotPlayerAggregates.CountAsync());
     }
@@ -146,22 +143,22 @@ public sealed class SnapshotProcessingTests
 
         db.SnapshotPlayerAggregates.RemoveRange(db.SnapshotPlayerAggregates);
         db.PlayerMentions.RemoveRange(db.PlayerMentions);
-        db.RedditComments.RemoveRange(db.RedditComments);
-        db.RedditPosts.RemoveRange(db.RedditPosts);
+        db.DiscussionComments.RemoveRange(db.DiscussionComments);
+        db.DiscussionThreads.RemoveRange(db.DiscussionThreads);
         await db.SaveChangesAsync();
 
         var staleSnapshot = await db.AnalysisSnapshots.SingleAsync();
         Assert.Equal(AnalysisSnapshotStatuses.Processed, staleSnapshot.Status);
         Assert.Equal(9, staleSnapshot.TotalComments);
-        Assert.Empty(db.RedditComments);
+        Assert.Empty(db.DiscussionComments);
         Assert.Empty(db.PlayerMentions);
         Assert.Empty(db.SnapshotPlayerAggregates);
 
         await processor.ProcessAsync("2026-week-4", skipIfProcessed: true, CancellationToken.None);
 
         Assert.Equal(1, await db.AnalysisSnapshots.CountAsync());
-        Assert.Equal(3, await db.RedditPosts.CountAsync(post => post.SnapshotId == staleSnapshot.Id));
-        Assert.Equal(9, await db.RedditComments.CountAsync(comment => comment.Post.SnapshotId == staleSnapshot.Id));
+        Assert.Equal(3, await db.DiscussionThreads.CountAsync(post => post.SnapshotId == staleSnapshot.Id));
+        Assert.Equal(9, await db.DiscussionComments.CountAsync(comment => comment.Post.SnapshotId == staleSnapshot.Id));
         Assert.Equal(9, await db.PlayerMentions.CountAsync(mention => mention.SnapshotId == staleSnapshot.Id));
         Assert.Equal(4, await db.SnapshotPlayerAggregates.CountAsync(aggregate => aggregate.SnapshotId == staleSnapshot.Id));
     }
@@ -198,20 +195,20 @@ public sealed class SnapshotProcessingTests
             },
             new AnalysisSnapshot
             {
-                Key = "2026-week2-reddit-sample",
-                Name = "2026 Week 2 Reddit Sample",
+                Key = "test-snapshot",
+                Name = "Test Snapshot",
                 Season = 2026,
                 Week = 2,
                 Status = AnalysisSnapshotStatuses.Processed,
                 ProcessedAt = DateTimeOffset.UtcNow
             });
         await db.SaveChangesAsync();
-        var query = CreateQuery(db, defaultSnapshotKey: "2026-week2-reddit-sample");
+        var query = CreateQuery(db, defaultSnapshotKey: "test-snapshot");
 
         var snapshot = await query.GetSnapshotAsync("latest", CancellationToken.None);
 
         Assert.NotNull(snapshot);
-        Assert.Equal("2026-week2-reddit-sample", snapshot.Key);
+        Assert.Equal("test-snapshot", snapshot.Key);
     }
 
     [Fact]
@@ -230,7 +227,7 @@ public sealed class SnapshotProcessingTests
     }
 
     [Fact]
-    public async Task SnapshotProcessing_UsesVoteWeightingAcrossSnapshot()
+    public async Task SnapshotProcessing_UsesLikeWeightingAcrossSnapshot()
     {
         await using var db = CreateDb();
         SeedPlayers(db);
@@ -239,7 +236,7 @@ public sealed class SnapshotProcessingTests
         await processor.ProcessAsync("2026-week-4", skipIfProcessed: false, CancellationToken.None);
 
         var jefferson = await AggregateForAsync(db, "Justin Jefferson");
-        Assert.True(jefferson.TotalVoteWeight < jefferson.TotalRedditScore);
+        Assert.True(jefferson.TotalLikeWeight < jefferson.TotalLikes);
         Assert.True(jefferson.CommunitySentimentScore < jefferson.SentimentScore);
     }
 
@@ -372,7 +369,7 @@ public sealed class SnapshotProcessingTests
 
         await processor.ProcessAsync("2026-week-4", skipIfProcessed: false, CancellationToken.None);
 
-        Assert.Equal(203, await db.RedditComments.CountAsync());
+        Assert.Equal(203, await db.DiscussionComments.CountAsync());
         Assert.Equal(209, await db.PlayerMentions.CountAsync());
         Assert.Equal(206, await CountMentionsByMethodAsync(db, TargetAttributionMethods.Explicit));
         Assert.Equal(2, await CountMentionsByMethodAsync(db, TargetAttributionMethods.ParentInherited));
@@ -444,7 +441,7 @@ public sealed class SnapshotProcessingTests
             new TargetContextBuilder(new MentionContextExtractor()),
             new ThreadContextBuilder(),
             new FantasyIntentClassifier(new TestOptionsMonitor<IntentLexiconOptions>(Intents())),
-            new VoteWeightCalculator(),
+            new LikeWeightCalculator(),
             new SentimentScoringPolicy(),
             NullLogger<SnapshotProcessingService>.Instance);
     }
@@ -559,28 +556,27 @@ public sealed class SnapshotProcessingTests
     }
 
     private static SnapshotSourcePost Post(
-        string redditId,
+        string sourceId,
         string title,
         string createdAt,
         params SnapshotSourceComment[] comments)
     {
         return new SnapshotSourcePost(
-            redditId,
+            sourceId,
             title,
             DateTimeOffset.Parse(createdAt),
-            100,
             comments);
     }
 
     private static SnapshotSourceComment Comment(
-        string redditId,
-        string? parentRedditId,
+        string sourceId,
+        string? parentSourceId,
         int score,
         string body)
     {
         return new SnapshotSourceComment(
-            redditId,
-            parentRedditId,
+            sourceId,
+            parentSourceId,
             DateTimeOffset.UtcNow,
             score,
             body);

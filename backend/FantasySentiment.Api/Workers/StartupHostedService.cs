@@ -1,5 +1,5 @@
 using FantasySentiment.Api.Data;
-using FantasySentiment.Api.Domain;
+using FantasySentiment.Api.Providers;
 using FantasySentiment.Api.Options;
 using FantasySentiment.Api.Services;
 using Microsoft.EntityFrameworkCore;
@@ -26,6 +26,13 @@ public sealed class StartupHostedService(
         {
             logger.LogInformation("Applying EF Core migrations.");
             await EnsureMigrationsHistoryTableExistsAsync(db, cancellationToken);
+            var applied = await db.Database.GetAppliedMigrationsAsync(cancellationToken);
+            if (applied.Except(migrationsAssembly.Migrations.Keys).Any())
+            {
+                throw new InvalidOperationException(
+                    "This database uses another migration history. Select a separate database for Bluesky.");
+            }
+
             await db.Database.MigrateAsync(cancellationToken);
         }
         else
@@ -37,13 +44,20 @@ public sealed class StartupHostedService(
         var seeder = scope.ServiceProvider.GetRequiredService<DemoDataSeeder>();
         await seeder.SeedAsync(cancellationToken);
 
-        if (_snapshotOptions.ProcessMockSnapshotOnStartup)
+        if (_snapshotOptions.ProcessOnStartup)
         {
             var processor = scope.ServiceProvider.GetRequiredService<SnapshotProcessingService>();
-            await processor.ProcessAsync(
-                _snapshotOptions.DefaultSnapshotKey,
-                skipIfProcessed: true,
-                cancellationToken);
+            try
+            {
+                await processor.ProcessAsync(
+                    _snapshotOptions.DefaultSnapshotKey,
+                    skipIfProcessed: true,
+                    cancellationToken);
+            }
+            catch (BlueskyCollectionException ex)
+            {
+                logger.LogWarning(ex, "Bluesky unavailable. Retry with POST /api/snapshots/bluesky/process.");
+            }
         }
     }
 

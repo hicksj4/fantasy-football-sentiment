@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Fantasy Sentiment Terminal",
-  description: "Reddit fantasy-football player sentiment and buzz dashboard"
+  description: "Bluesky fantasy-football player sentiment and buzz dashboard"
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

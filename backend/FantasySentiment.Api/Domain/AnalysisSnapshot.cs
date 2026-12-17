@@ -17,6 +17,6 @@ public sealed class AnalysisSnapshot
     public double ProcessingDurationMs { get; set; }
     public double CommentsPerSecond { get; set; }
 
-    public List<RedditPost> Posts { get; set; } = [];
+    public List<DiscussionThread> Posts { get; set; } = [];
     public List<SnapshotPlayerAggregate> PlayerAggregates { get; set; } = [];
 }

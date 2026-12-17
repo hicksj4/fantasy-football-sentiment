@@ -7,8 +7,8 @@ public sealed class FantasySentimentDbContext(DbContextOptions<FantasySentimentD
 {
     public DbSet<Player> Players => Set<Player>();
     public DbSet<PlayerAlias> PlayerAliases => Set<PlayerAlias>();
-    public DbSet<RedditPost> RedditPosts => Set<RedditPost>();
-    public DbSet<RedditComment> RedditComments => Set<RedditComment>();
+    public DbSet<DiscussionThread> DiscussionThreads => Set<DiscussionThread>();
+    public DbSet<DiscussionComment> DiscussionComments => Set<DiscussionComment>();
     public DbSet<PlayerMention> PlayerMentions => Set<PlayerMention>();
     public DbSet<PlayerSnapshot> PlayerSnapshots => Set<PlayerSnapshot>();
     public DbSet<AnalysisSnapshot> AnalysisSnapshots => Set<AnalysisSnapshot>();
@@ -38,22 +38,17 @@ public sealed class FantasySentimentDbContext(DbContextOptions<FantasySentimentD
             entity.Property(snapshot => snapshot.Name).HasMaxLength(160);
             entity.Property(snapshot => snapshot.Status).HasMaxLength(32);
             entity.HasIndex(snapshot => snapshot.Key).IsUnique();
-            entity.HasIndex(snapshot => new { snapshot.Season, snapshot.Week }).IsUnique();
+            entity.HasIndex(snapshot => new { snapshot.Season, snapshot.Week });
             entity.HasIndex(snapshot => snapshot.ProcessedAt);
         });
 
-        modelBuilder.Entity<RedditPost>(entity =>
+        modelBuilder.Entity<DiscussionThread>(entity =>
         {
-            entity.Property(post => post.RedditId).HasMaxLength(32);
-            entity.Property(post => post.Subreddit).HasMaxLength(80);
+            entity.Property(post => post.SourceId).HasMaxLength(2048);
+            entity.Property(post => post.FeedName).HasMaxLength(80);
             entity.Property(post => post.Title).HasMaxLength(400);
-            entity.Property(post => post.Url).HasMaxLength(600);
-            entity.Property(post => post.AnalysisStatus).HasMaxLength(32);
-            entity.Property(post => post.PostType).HasMaxLength(32);
-            entity.Property(post => post.AnalysisStatusReason).HasMaxLength(500);
-            entity.HasIndex(post => post.RedditId).IsUnique();
+            entity.HasIndex(post => new { post.SnapshotId, post.SourceId }).IsUnique();
             entity.HasIndex(post => post.CreatedAt);
-            entity.HasIndex(post => post.AnalysisStatus);
             entity.HasIndex(post => post.SnapshotId);
             entity.HasOne(post => post.Snapshot)
                 .WithMany(snapshot => snapshot.Posts)
@@ -61,12 +56,12 @@ public sealed class FantasySentimentDbContext(DbContextOptions<FantasySentimentD
                 .OnDelete(DeleteBehavior.SetNull);
         });
 
-        modelBuilder.Entity<RedditComment>(entity =>
+        modelBuilder.Entity<DiscussionComment>(entity =>
         {
-            entity.Property(comment => comment.RedditId).HasMaxLength(32);
-            entity.Property(comment => comment.ParentRedditId).HasMaxLength(32);
+            entity.Property(comment => comment.SourceId).HasMaxLength(2048);
+            entity.Property(comment => comment.ParentSourceId).HasMaxLength(2048);
             entity.Property(comment => comment.Body).HasMaxLength(4000);
-            entity.HasIndex(comment => comment.RedditId).IsUnique();
+            entity.HasIndex(comment => new { comment.PostId, comment.SourceId }).IsUnique();
             entity.HasIndex(comment => comment.CreatedAt);
         });
 

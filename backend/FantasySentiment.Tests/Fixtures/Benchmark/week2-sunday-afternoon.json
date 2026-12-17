@@ -3,9 +3,7 @@
     "name": "OFFICIAL WEEK 2 SUNDAY AFTERNOON GAME THREAD",
     "type": "GameThread",
     "postType": "GameThread",
-    "subreddit": "fantasyfootball",
-    "datasetSplit": "Development",
-    "sourceFile": "D:/FF Sentiment Hand Data/Week2AfternoonGameData.txt"
+    "datasetSplit": "Development"
   },
   "players": [
     {
@@ -708,7 +706,6 @@
     {
       "id": "aft-001",
       "parentId": null,
-      "redditScore": 4,
       "body": "JSN is him",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -731,7 +728,6 @@
     {
       "id": "aft-002",
       "parentId": null,
-      "redditScore": 4,
       "body": "How does JSN get that open. he's their only good player",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -755,7 +751,6 @@
     {
       "id": "aft-003",
       "parentId": "aft-002",
-      "redditScore": 4,
       "body": "cooked tf out that boy",
       "expected": {
         "contextRequirement": "ReplyContext",
@@ -783,7 +778,6 @@
     {
       "id": "aft-004",
       "parentId": null,
-      "redditScore": 6,
       "body": "taking puka over JSN just might haunt me",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -819,7 +813,6 @@
     {
       "id": "aft-005",
       "parentId": null,
-      "redditScore": 5,
       "body": "JSN is fucking INSANE!!!",
       "expected": {
         "contextRequirement": "GameEventContext",
@@ -842,7 +835,6 @@
     {
       "id": "aft-006",
       "parentId": null,
-      "redditScore": 6,
       "body": "JSN",
       "expected": {
         "contextRequirement": "GameEventContext",
@@ -865,7 +857,6 @@
     {
       "id": "aft-007",
       "parentId": null,
-      "redditScore": 19,
       "body": "JSN is the truth",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -888,7 +879,6 @@
     {
       "id": "aft-008",
       "parentId": null,
-      "redditScore": 5,
       "body": "JSN is a god",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -911,7 +901,6 @@
     {
       "id": "aft-009",
       "parentId": null,
-      "redditScore": 3,
       "body": "fell for the chargers hype",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -923,7 +912,6 @@
     {
       "id": "aft-010",
       "parentId": null,
-      "redditScore": 3,
       "body": "chargers are straight ASS",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -934,7 +922,6 @@
     {
       "id": "aft-011",
       "parentId": null,
-      "redditScore": 4,
       "body": "why tf did I start Ladd man..",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -960,7 +947,6 @@
     {
       "id": "aft-012",
       "parentId": null,
-      "redditScore": 2,
       "body": "you can drop Herbert",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -985,7 +971,6 @@
     {
       "id": "aft-013",
       "parentId": null,
-      "redditScore": 2,
       "body": "chargers are done",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -996,7 +981,6 @@
     {
       "id": "aft-014",
       "parentId": null,
-      "redditScore": 4,
       "body": "Tucker kraft welcome to the waiver wire buddy",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1021,7 +1005,6 @@
     {
       "id": "aft-015",
       "parentId": null,
-      "redditScore": 1,
       "body": "ceedee already almost has 100 yards lol",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1044,7 +1027,6 @@
     {
       "id": "aft-016",
       "parentId": null,
-      "redditScore": 2,
       "body": "people panicked way too much on CMC",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1072,7 +1054,6 @@
     {
       "id": "aft-017",
       "parentId": null,
-      "redditScore": 4,
       "body": "Ceedee has 18 points halfway into the 1st quarter",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1095,7 +1076,6 @@
     {
       "id": "aft-018",
       "parentId": null,
-      "redditScore": 6,
       "body": "jeanty man wtf 😭 this is not my week",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1106,7 +1086,6 @@
     {
       "id": "aft-019",
       "parentId": null,
-      "redditScore": 1,
       "body": "Guess who started Caleb and Loveland and is facing JSN and Lamb 😀",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1169,7 +1148,6 @@
     {
       "id": "aft-020",
       "parentId": null,
-      "redditScore": 4,
       "body": "Holy fuck CMC",
       "expected": {
         "contextRequirement": "GameEventContext",
@@ -1192,7 +1170,6 @@
     {
       "id": "aft-021",
       "parentId": null,
-      "redditScore": 3,
       "body": "CMC, we are back.",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1215,7 +1192,6 @@
     {
       "id": "aft-022",
       "parentId": null,
-      "redditScore": 7,
       "body": "So George Pickens is…..fantasy irrelevant",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1239,7 +1215,6 @@
     {
       "id": "aft-023",
       "parentId": "aft-022",
-      "redditScore": 1,
       "body": "seems like it yeah",
       "expected": {
         "contextRequirement": "ReplyContext",
@@ -1262,7 +1237,6 @@
     {
       "id": "aft-024",
       "parentId": null,
-      "redditScore": 1,
       "body": "They call him Lamb League Winner",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1285,7 +1259,6 @@
     {
       "id": "aft-025",
       "parentId": null,
-      "redditScore": 4,
       "body": "Justin Herbert is overrated garbage",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1308,7 +1281,6 @@
     {
       "id": "aft-026",
       "parentId": null,
-      "redditScore": 3,
       "body": "have a feeling dak buries me",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1319,7 +1291,6 @@
     {
       "id": "aft-027",
       "parentId": null,
-      "redditScore": 6,
       "body": "They really said to go all-in on the Chargers",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1330,7 +1301,6 @@
     {
       "id": "aft-028",
       "parentId": null,
-      "redditScore": 4,
       "body": "Let's go Ceedee!",
       "expected": {
         "contextRequirement": "GameEventContext",
@@ -1353,7 +1323,6 @@
     {
       "id": "aft-029",
       "parentId": null,
-      "redditScore": 5,
       "body": "I could have had Lamb, but I chose Barkley instead. What the fuck was I thinking?",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1389,7 +1358,6 @@
     {
       "id": "aft-030",
       "parentId": null,
-      "redditScore": 7,
       "body": "Pickens is firmly WR2 on the cowboys no idea why I drafted him so high",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1412,7 +1380,6 @@
     {
       "id": "aft-031",
       "parentId": null,
-      "redditScore": 1,
       "body": "CeeDee save me from colston loveland",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1448,7 +1415,6 @@
     {
       "id": "aft-032",
       "parentId": null,
-      "redditScore": 4,
       "body": "TLAW rushing td would be peak",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1471,7 +1437,6 @@
     {
       "id": "aft-033",
       "parentId": null,
-      "redditScore": 1,
       "body": "Def should have started Washington over Ladd 🥲",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1511,7 +1476,6 @@
     {
       "id": "aft-034",
       "parentId": null,
-      "redditScore": 2,
       "body": "Terrible throw to Pickens by Dak",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1534,7 +1498,6 @@
     {
       "id": "aft-035",
       "parentId": null,
-      "redditScore": 6,
       "body": "Parker Washington hype was real",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1557,7 +1520,6 @@
     {
       "id": "aft-036",
       "parentId": null,
-      "redditScore": 2,
       "body": "Where the fuck is Ladd man",
       "expected": {
         "contextRequirement": "GameEventContext",
@@ -1580,7 +1542,6 @@
     {
       "id": "aft-037",
       "parentId": null,
-      "redditScore": 2,
       "body": "Come on Herbert get it together",
       "expected": {
         "contextRequirement": "GameEventContext",
@@ -1603,7 +1564,6 @@
     {
       "id": "aft-038",
       "parentId": null,
-      "redditScore": 7,
       "body": "Was Ladd really a rug pull?",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1626,7 +1586,6 @@
     {
       "id": "aft-039",
       "parentId": "aft-038",
-      "redditScore": 3,
       "body": "He has broken ribs!",
       "expected": {
         "contextRequirement": "ReplyContext",
@@ -1651,7 +1610,6 @@
     {
       "id": "aft-040",
       "parentId": null,
-      "redditScore": 3,
       "body": "Man all Chargers are Sell for a bag of chips.",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1662,7 +1620,6 @@
     {
       "id": "aft-041",
       "parentId": null,
-      "redditScore": 3,
       "body": "Waddle is droppable",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1687,7 +1644,6 @@
     {
       "id": "aft-042",
       "parentId": null,
-      "redditScore": 4,
       "body": "Chargers might legit finish last this year",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1698,7 +1654,6 @@
     {
       "id": "aft-043",
       "parentId": null,
-      "redditScore": 11,
       "body": "is herbert even startable bouta drop my next up qb for bryce young",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1725,7 +1680,6 @@
     {
       "id": "aft-044",
       "parentId": "aft-043",
-      "redditScore": 2,
       "body": "Barring a big turnaround, he’s a QB2 at best",
       "expected": {
         "contextRequirement": "ReplyContext",
@@ -1748,7 +1702,6 @@
     {
       "id": "aft-045",
       "parentId": null,
-      "redditScore": 1,
       "body": "WADDLE WHAT A CATCH",
       "expected": {
         "contextRequirement": "GameEventContext",
@@ -1771,7 +1724,6 @@
     {
       "id": "aft-046",
       "parentId": null,
-      "redditScore": 4,
       "body": "How are the Chargers this bad? Genuinely how?",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1782,7 +1734,6 @@
     {
       "id": "aft-047",
       "parentId": null,
-      "redditScore": 2,
       "body": "Have JSN + McBride let’s goooo",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1816,7 +1767,6 @@
     {
       "id": "aft-048",
       "parentId": null,
-      "redditScore": 4,
       "body": "LADD IS ALIVE",
       "expected": {
         "contextRequirement": "GameEventContext",
@@ -1839,7 +1789,6 @@
     {
       "id": "aft-049",
       "parentId": null,
-      "redditScore": 8,
       "body": "FINALLY - THROW THE BALL TO HAMPTON HOLY SHIT",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1862,7 +1811,6 @@
     {
       "id": "aft-050",
       "parentId": null,
-      "redditScore": 8,
       "body": "So Justin Herbert is droppable after this week right?",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1887,7 +1835,6 @@
     {
       "id": "aft-051",
       "parentId": "aft-050",
-      "redditScore": 2,
       "body": "I'm doing it",
       "expected": {
         "contextRequirement": "ReplyContext",
@@ -1910,7 +1857,6 @@
     {
       "id": "aft-052",
       "parentId": null,
-      "redditScore": 1,
       "body": "I LOVE YOU HAMPTON!!!",
       "expected": {
         "contextRequirement": "GameEventContext",
@@ -1933,7 +1879,6 @@
     {
       "id": "aft-053",
       "parentId": null,
-      "redditScore": 2,
       "body": "Omarion Hampton my beautiful pookie",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1956,7 +1901,6 @@
     {
       "id": "aft-054",
       "parentId": null,
-      "redditScore": 12,
       "body": "Loveland is bust of the yr so far",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1980,7 +1924,6 @@
     {
       "id": "aft-055",
       "parentId": "aft-054",
-      "redditScore": 2,
       "body": "praying tyson bagent hyper targets him going forward. literally can't get worse",
       "expected": {
         "contextRequirement": "ReplyContext",
@@ -2004,7 +1947,6 @@
     {
       "id": "aft-056",
       "parentId": null,
-      "redditScore": 14,
       "body": "Damn Burden almost got saved if that TD was better thrown",
       "expected": {
         "contextRequirement": "GameEventContext",
@@ -2029,7 +1971,6 @@
     {
       "id": "aft-057",
       "parentId": null,
-      "redditScore": 10,
       "body": "Jsn is so fucking good",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2052,7 +1993,6 @@
     {
       "id": "aft-058",
       "parentId": null,
-      "redditScore": 21,
       "body": "Opp JSN outscored my five early game players on one play. AMA.",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2076,7 +2016,6 @@
     {
       "id": "aft-059",
       "parentId": null,
-      "redditScore": 12,
       "body": "JSN is like WR8 on the day with one play",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2099,7 +2038,6 @@
     {
       "id": "aft-060",
       "parentId": null,
-      "redditScore": 7,
       "body": "White looks way better than Croskey Merrit",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2110,7 +2048,6 @@
     {
       "id": "aft-061",
       "parentId": "aft-060",
-      "redditScore": 2,
       "body": "agree",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2121,7 +2058,6 @@
     {
       "id": "aft-062",
       "parentId": null,
-      "redditScore": 9,
       "body": "Parker Washington is going to be a top 10 WR. Can’t believe how many haters he had",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2144,7 +2080,6 @@
     {
       "id": "aft-063",
       "parentId": null,
-      "redditScore": 6,
       "body": "I love the Arizona McBrides",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2155,7 +2090,6 @@
     {
       "id": "aft-064",
       "parentId": null,
-      "redditScore": 7,
       "body": "Save me Lord JSN",
       "expected": {
         "contextRequirement": "GameEventContext",
@@ -2178,7 +2112,6 @@
     {
       "id": "aft-065",
       "parentId": null,
-      "redditScore": 7,
       "body": "jsn is fantasy god",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2201,7 +2134,6 @@
     {
       "id": "aft-066",
       "parentId": null,
-      "redditScore": 7,
       "body": "PARKER WASHINGTON IS A STUD",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2224,7 +2156,6 @@
     {
       "id": "aft-067",
       "parentId": null,
-      "redditScore": 7,
       "body": "🚨 🚨 Justin Herbert has a point 🚨 🚨",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2248,7 +2179,6 @@
     {
       "id": "aft-068",
       "parentId": null,
-      "redditScore": 7,
       "body": "IMAGINE LOSING TO DESHAUN",
       "expected": {
         "contextRequirement": "GameEventContext",
@@ -2271,7 +2201,6 @@
     {
       "id": "aft-069",
       "parentId": null,
-      "redditScore": 7,
       "body": "Baker fucking up the revenge game that everyone took as a free win was the most predictable outcome",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2294,7 +2223,6 @@
     {
       "id": "aft-070",
       "parentId": null,
-      "redditScore": 6,
       "body": "JSN IS A BEAST sheesh",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2317,7 +2245,6 @@
     {
       "id": "aft-071",
       "parentId": null,
-      "redditScore": 6,
       "body": "JSN JSN JSN",
       "expected": {
         "contextRequirement": "GameEventContext",
@@ -2340,7 +2267,6 @@
     {
       "id": "aft-072",
       "parentId": null,
-      "redditScore": 6,
       "body": "BAKER LOL… Imfao even",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2363,7 +2289,6 @@
     {
       "id": "aft-073",
       "parentId": null,
-      "redditScore": 6,
       "body": "BTJ earned his WR3 role",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2386,7 +2311,6 @@
     {
       "id": "aft-074",
       "parentId": null,
-      "redditScore": 6,
       "body": "Javonte having 4.5 is gross",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2409,7 +2333,6 @@
     {
       "id": "aft-075",
       "parentId": "aft-074",
-      "redditScore": 1,
       "body": "Probably gonna see this a lot from him. without TDs he's useless.",
       "expected": {
         "contextRequirement": "ReplyContext",
@@ -2432,7 +2355,6 @@
     {
       "id": "aft-076",
       "parentId": null,
-      "redditScore": 6,
       "body": "Fuck I’m selling Hampton ASAP",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2457,7 +2379,6 @@
     {
       "id": "aft-077",
       "parentId": null,
-      "redditScore": 6,
       "body": "JSN is unbelievable",
       "expected": {
         "contextRequirement": "GameEventContext",
@@ -2480,7 +2401,6 @@
     {
       "id": "aft-078",
       "parentId": null,
-      "redditScore": 6,
       "body": "OMARIAN NO",
       "expected": {
         "contextRequirement": "GameEventContext",
@@ -2503,7 +2423,6 @@
     {
       "id": "aft-079",
       "parentId": null,
-      "redditScore": 6,
       "body": "Jaxon Smith is killing me man...",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2526,7 +2445,6 @@
     {
       "id": "aft-080",
       "parentId": null,
-      "redditScore": 5,
       "body": "JSN my lord and savior!!",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2549,7 +2467,6 @@
     {
       "id": "aft-081",
       "parentId": null,
-      "redditScore": 5,
       "body": "I cannot believe I got ceedee in the 2nd round",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2572,7 +2489,6 @@
     {
       "id": "aft-082",
       "parentId": "aft-081",
-      "redditScore": 1,
       "body": "same my bozo ass work league let him fall to 19 🤣",
       "expected": {
         "contextRequirement": "ReplyContext",
@@ -2595,7 +2511,6 @@
     {
       "id": "aft-083",
       "parentId": null,
-      "redditScore": 5,
       "body": "Imagine if Hampton was good.",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2618,7 +2533,6 @@
     {
       "id": "aft-084",
       "parentId": "aft-083",
-      "redditScore": 2,
       "body": "My team might have a chance if that were the case.",
       "expected": {
         "contextRequirement": "ReplyContext",
@@ -2641,7 +2555,6 @@
     {
       "id": "aft-085",
       "parentId": null,
-      "redditScore": 5,
       "body": "Justin Herbert is ass cheeks",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2664,7 +2577,6 @@
     {
       "id": "aft-086",
       "parentId": null,
-      "redditScore": 5,
       "body": "Yall Arizona might be a good team?",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2675,7 +2587,6 @@
     {
       "id": "aft-087",
       "parentId": "aft-086",
-      "redditScore": 2,
       "body": "They have loads of talent on the offense, I was so confused how they were projected the worst team in the league.",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2686,7 +2597,6 @@
     {
       "id": "aft-088",
       "parentId": null,
-      "redditScore": 5,
       "body": "MCBRIDEEEEE",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2697,7 +2607,6 @@
     {
       "id": "aft-089",
       "parentId": null,
-      "redditScore": 5,
       "body": "I'm about to drop Herbert. \"Screw it I'll figure it out\" might be a better plan anyway",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2722,7 +2631,6 @@
     {
       "id": "aft-090",
       "parentId": null,
-      "redditScore": 5,
       "body": "Yea my terry pick was a fucking waste",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2733,7 +2641,6 @@
     {
       "id": "aft-091",
       "parentId": null,
-      "redditScore": 5,
       "body": "I actually like the new Seattle OC better than Kubiak for JSN",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2756,7 +2663,6 @@
     {
       "id": "aft-092",
       "parentId": null,
-      "redditScore": 5,
       "body": "Chargers might actually start 0-7",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2767,7 +2673,6 @@
     {
       "id": "aft-093",
       "parentId": null,
-      "redditScore": 5,
       "body": "Holy shit Herbert you are disgusting man",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2796,7 +2701,6 @@
     {
       "id": "aft-094",
       "parentId": null,
-      "redditScore": 5,
       "body": "Chargers are dog shit",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -2807,7 +2711,6 @@
     {
       "id": "aft-095",
       "parentId": null,
-      "redditScore": 5,
       "body": "JSN might be the best player in fantasy",
       "expected": {
         "contextRequirement": "SelfContained",

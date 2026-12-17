@@ -121,17 +121,18 @@ public sealed class SnapshotQueryService(
                 mention.Id,
                 mention.CommentId,
                 mention.Comment.Body,
-                mention.Comment.ParentRedditId == null
+                mention.Comment.ParentSourceId == null
                     ? null
-                    : db.RedditComments
+                    : db.DiscussionComments
                         .Where(parent =>
                             parent.PostId == mention.Comment.PostId
-                            && parent.RedditId == mention.Comment.ParentRedditId)
+                            && parent.SourceId == mention.Comment.ParentSourceId)
                         .Select(parent => parent.Body)
                         .FirstOrDefault(),
                 mention.Comment.Post.Title,
-                mention.Comment.Post.Subreddit,
-                mention.RedditScore,
+                mention.Comment.Post.FeedName,
+                mention.Comment.SourceId,
+                mention.LikeCount,
                 mention.AnalysisDisposition,
                 mention.AnalysisDispositionReason,
                 mention.SemanticConfidence,
@@ -143,7 +144,7 @@ public sealed class SnapshotQueryService(
                 mention.FantasyActions,
                 mention.DiscussionSignals,
                 mention.SentimentDiagnostics,
-                mention.VoteWeight,
+                mention.LikeWeight,
                 mention.CreatedAt))
             .ToListAsync(cancellationToken);
 
@@ -345,8 +346,8 @@ public sealed class SnapshotQueryService(
             aggregate.CommunitySentimentScore,
             0,
             impact,
-            aggregate.TotalVoteWeight,
-            aggregate.AverageVoteWeight,
+            aggregate.TotalLikeWeight,
+            aggregate.AverageLikeWeight,
             aggregate.SampleStrengthScore,
             aggregate.Confidence,
             influence,
@@ -372,17 +373,19 @@ public sealed class SnapshotQueryService(
             .Select(mention => new
             {
                 mention.FinalSentimentScore,
-                mention.VoteWeight,
-                mention.RedditScore,
+                mention.LikeWeight,
+                mention.LikeCount,
                 mention.SemanticConfidence,
                 mention.CreatedAt,
+                mention.Comment.SourceId,
+                mention.Comment.Post.FeedName,
                 CommentBody = mention.Comment.Body,
                 PostTitle = mention.Comment.Post.Title
             })
             .ToListAsync(cancellationToken);
 
-        var totalVoteWeight = mentions.Sum(mention => mention.VoteWeight);
-        if (totalVoteWeight <= 0)
+        var totalLikeWeight = mentions.Sum(mention => mention.LikeWeight);
+        if (totalLikeWeight <= 0)
         {
             return null;
         }
@@ -391,11 +394,13 @@ public sealed class SnapshotQueryService(
             .Select(mention => new
             {
                 mention.CommentBody,
-                mention.RedditScore,
+                mention.FeedName,
+                mention.SourceId,
+                mention.LikeCount,
                 Sentiment = mention.FinalSentimentScore,
-                mention.VoteWeight,
+                mention.LikeWeight,
                 mention.SemanticConfidence,
-                SentimentContribution = mention.FinalSentimentScore * mention.VoteWeight / totalVoteWeight,
+                SentimentContribution = mention.FinalSentimentScore * mention.LikeWeight / totalLikeWeight,
                 mention.PostTitle,
                 mention.CreatedAt
             })
@@ -415,12 +420,14 @@ public sealed class SnapshotQueryService(
             ? null
             : new DashboardHighlightInfluenceDto(
                 CreateExcerpt(selected.CommentBody, _highlightOptions.CommentExcerptLength),
-                selected.RedditScore,
+                selected.LikeCount,
                 Math.Round(selected.Sentiment, 3),
-                Math.Round(selected.VoteWeight, 3),
+                Math.Round(selected.LikeWeight, 3),
                 Math.Round(selected.SentimentContribution, 3),
                 selected.PostTitle,
                 selected.CreatedAt,
+                selected.FeedName,
+                selected.SourceId,
                 SemanticConfidence: Math.Round(selected.SemanticConfidence, 3));
     }
 
@@ -493,8 +500,8 @@ public sealed class SnapshotQueryService(
             aggregate.RawSentimentScore,
             aggregate.CommunitySentimentScore,
             0,
-            aggregate.TotalRedditScore,
-            aggregate.AverageVoteWeight,
+            aggregate.TotalLikes,
+            aggregate.AverageLikeWeight,
             aggregate.SampleStrengthScore,
             aggregate.Confidence,
             aggregate.AddCount,
@@ -543,8 +550,8 @@ public sealed class SnapshotQueryService(
             aggregate.SentimentScore,
             aggregate.RawSentimentScore,
             aggregate.CommunitySentimentScore,
-            aggregate.TotalRedditScore,
-            aggregate.AverageVoteWeight,
+            aggregate.TotalLikes,
+            aggregate.AverageLikeWeight,
             aggregate.SampleStrengthScore,
             aggregate.Confidence,
             Math.Round(aggregate.PositiveCount * 100.0 / denominator, 1),
@@ -572,7 +579,6 @@ public sealed class SnapshotQueryService(
             aggregate.NegativeCount,
             comments.MostInfluential,
             comments.MostEndorsed,
-            comments.MostRejected,
             TotalMentionCount: aggregate.MentionCount,
             ScoredMentionCount: aggregate.ScoredMentionCount,
             MentionOnlyCount: aggregate.MentionOnlyCount,
@@ -594,9 +600,10 @@ public sealed class SnapshotQueryService(
             .Select(mention => new ScoreCommentSource(
                 mention.Comment.Body,
                 mention.Comment.Post.Title,
-                mention.Comment.Post.Subreddit,
-                mention.RedditScore,
-                mention.VoteWeight,
+                mention.Comment.Post.FeedName,
+                mention.Comment.SourceId,
+                mention.LikeCount,
+                mention.LikeWeight,
                 mention.FinalSentimentScore,
                 mention.TargetAttributionMethod,
                 mention.TargetConfidence,
@@ -604,40 +611,35 @@ public sealed class SnapshotQueryService(
                 mention.AnalysisDisposition,
                 mention.CreatedAt))
             .ToListAsync(cancellationToken);
-        var totalVoteWeight = mentions.Sum(mention => mention.VoteWeight);
-        if (totalVoteWeight <= 0 || mentions.Count == 0)
+        var totalLikeWeight = mentions.Sum(mention => mention.LikeWeight);
+        if (totalLikeWeight <= 0 || mentions.Count == 0)
         {
-            return new PlayerScoreCommentSet(null, null, null);
+            return new PlayerScoreCommentSet(null, null);
         }
 
         var comments = mentions
-            .Select(mention => ToScoreComment(mention, totalVoteWeight))
+            .Select(mention => ToScoreComment(mention, totalLikeWeight))
             .ToList();
         var mostInfluential = comments
             .OrderByDescending(comment => Math.Abs(comment.CommunityContribution))
             .FirstOrDefault();
         var mostEndorsed = comments
-            .OrderByDescending(comment => comment.RedditScore)
+            .OrderByDescending(comment => comment.LikeCount)
             .ThenByDescending(comment => Math.Abs(comment.CommunityContribution))
             .FirstOrDefault();
-        var mostRejected = comments
-            .Where(comment => comment.RedditScore <= _scoreExplanationOptions.MostRejectedMaximumRedditScore)
-            .OrderBy(comment => comment.RedditScore)
-            .ThenByDescending(comment => Math.Abs(comment.CommunityContribution))
-            .FirstOrDefault();
-
-        return new PlayerScoreCommentSet(mostInfluential, mostEndorsed, mostRejected);
+        return new PlayerScoreCommentSet(mostInfluential, mostEndorsed);
     }
 
-    private PlayerScoreCommentDto ToScoreComment(ScoreCommentSource mention, double totalVoteWeight)
+    private PlayerScoreCommentDto ToScoreComment(ScoreCommentSource mention, double totalLikeWeight)
     {
-        var contribution = mention.FinalSentimentScore * mention.VoteWeight / totalVoteWeight;
+        var contribution = mention.FinalSentimentScore * mention.LikeWeight / totalLikeWeight;
         return new PlayerScoreCommentDto(
             CreateExcerpt(mention.CommentBody, _scoreExplanationOptions.CommentExcerptLength),
             mention.PostTitle,
-            mention.Subreddit,
-            mention.RedditScore,
-            Math.Round(mention.VoteWeight, 3),
+            mention.FeedName,
+            mention.SourceId,
+            mention.LikeCount,
+            Math.Round(mention.LikeWeight, 3),
             Math.Round(mention.FinalSentimentScore, 3),
             Math.Round(contribution, 3),
             mention.TargetAttributionMethod,
@@ -684,8 +686,8 @@ public sealed class SnapshotQueryService(
     {
         return NormalizeSort(sort) switch
         {
-            "reddit-score" => mentions
-                .OrderByDescending(mention => mention.RedditScore)
+            "likes" => mentions
+                .OrderByDescending(mention => mention.LikeCount)
                 .ThenByDescending(mention => Math.Abs(WeightedContributionValue(mention))),
             "confidence" => mentions
                 .OrderByDescending(mention => mention.SemanticConfidence)
@@ -694,7 +696,7 @@ public sealed class SnapshotQueryService(
             _ => mentions
                 .OrderByDescending(mention => SentimentScoringPolicy.IsScoredDisposition(mention.AnalysisDisposition))
                 .ThenByDescending(mention => Math.Abs(WeightedContributionValue(mention)))
-                .ThenByDescending(mention => mention.RedditScore)
+                .ThenByDescending(mention => mention.LikeCount)
                 .ThenByDescending(mention => mention.SemanticConfidence)
         };
     }
@@ -708,8 +710,9 @@ public sealed class SnapshotQueryService(
             mention.Body,
             mention.ParentBody,
             mention.PostTitle,
-            mention.Subreddit,
-            mention.RedditScore,
+            mention.FeedName,
+            mention.SourceId,
+            mention.LikeCount,
             mention.AnalysisDisposition,
             mention.AnalysisDispositionReason,
             Math.Round(mention.SemanticConfidence, 3),
@@ -721,15 +724,15 @@ public sealed class SnapshotQueryService(
             SplitLabels(mention.FantasyActions),
             SplitLabels(mention.DiscussionSignals),
             ExtractReasons(mention.AnalysisDispositionReason, mention.SentimentDiagnostics),
-            Math.Round(mention.VoteWeight, 3),
-            isScored ? Math.Round(mention.FinalSentimentScore * mention.VoteWeight, 3) : null,
+            Math.Round(mention.LikeWeight, 3),
+            isScored ? Math.Round(mention.FinalSentimentScore * mention.LikeWeight, 3) : null,
             mention.CreatedAt);
     }
 
     private static double WeightedContributionValue(MentionAnalysisSource mention)
     {
         return SentimentScoringPolicy.IsScoredDisposition(mention.AnalysisDisposition)
-            ? mention.FinalSentimentScore * mention.VoteWeight
+            ? mention.FinalSentimentScore * mention.LikeWeight
             : 0;
     }
 
@@ -747,7 +750,7 @@ public sealed class SnapshotQueryService(
     {
         return value?.Trim().ToLowerInvariant() switch
         {
-            "reddit" or "reddit-score" or "score" => "reddit-score",
+            "likes" => "likes",
             "confidence" => "confidence",
             _ => "influence"
         };
@@ -798,15 +801,15 @@ public sealed class SnapshotQueryService(
 
     private sealed record PlayerScoreCommentSet(
         PlayerScoreCommentDto? MostInfluential,
-        PlayerScoreCommentDto? MostEndorsed,
-        PlayerScoreCommentDto? MostRejected);
+        PlayerScoreCommentDto? MostEndorsed);
 
     private sealed record ScoreCommentSource(
         string CommentBody,
         string PostTitle,
-        string Subreddit,
-        int RedditScore,
-        double VoteWeight,
+        string FeedName,
+        string SourceId,
+        int LikeCount,
+        double LikeWeight,
         double FinalSentimentScore,
         string TargetAttributionMethod,
         double TargetConfidence,
@@ -820,8 +823,9 @@ public sealed class SnapshotQueryService(
         string Body,
         string? ParentBody,
         string PostTitle,
-        string Subreddit,
-        int RedditScore,
+        string FeedName,
+        string SourceId,
+        int LikeCount,
         string AnalysisDisposition,
         string AnalysisDispositionReason,
         double SemanticConfidence,
@@ -833,6 +837,6 @@ public sealed class SnapshotQueryService(
         string FantasyActions,
         string DiscussionSignals,
         string? SentimentDiagnostics,
-        double VoteWeight,
+        double LikeWeight,
         DateTimeOffset CreatedAt);
 }

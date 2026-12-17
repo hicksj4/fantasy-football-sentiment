@@ -3,9 +3,7 @@
     "name": "OFFICIAL WEEK 2 SUNDAY MORNING POSTGAME THREAD",
     "type": "PostgameThread",
     "postType": "PostGameThread",
-    "subreddit": "fantasyfootball",
-    "datasetSplit": "Development",
-    "sourceFile": "D:/FF Sentiment Hand Data/Week2MorningPostgameData.txt"
+    "datasetSplit": "Development"
   },
   "players": [
     {
@@ -733,7 +731,6 @@
     {
       "id": "mpg-001",
       "parentId": null,
-      "redditScore": 3,
       "body": "bloodbath of a day. jesus",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -744,7 +741,6 @@
     {
       "id": "mpg-002",
       "parentId": null,
-      "redditScore": 2,
       "body": "What happened with David Montgomery? Injured?",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -769,7 +765,6 @@
     {
       "id": "mpg-003",
       "parentId": "mpg-002",
-      "redditScore": 1,
       "body": "neither Houston running backs did much of anything. lot of passing today.",
       "expected": {
         "contextRequirement": "ReplyContext",
@@ -792,7 +787,6 @@
     {
       "id": "mpg-004",
       "parentId": "mpg-003",
-      "redditScore": 3,
       "body": "despite his great week 1, remember he was averaging 3 yards per carry. he did have touchdowns and obviously a shortened field by getting those looks, but not nothing.",
       "expected": {
         "contextRequirement": "ReplyContext",
@@ -816,7 +810,6 @@
     {
       "id": "mpg-005",
       "parentId": null,
-      "redditScore": 3,
       "body": "people were down on omarion Hampton after one week. I told yall he's a stud.",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -839,7 +832,6 @@
     {
       "id": "mpg-006",
       "parentId": null,
-      "redditScore": 4,
       "body": "is Loveland banging ben johnson's wife or something? all this hype about this guy being an elite TE and as of now I'd rather have waller or Schultz.",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -885,7 +877,6 @@
     {
       "id": "mpg-007",
       "parentId": "mpg-006",
-      "redditScore": 4,
       "body": "while possible, the weather is this game was bad, keep that in mind.",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -896,7 +887,6 @@
     {
       "id": "mpg-008",
       "parentId": null,
-      "redditScore": 3,
       "body": "I dropped Schultz for Loveland btw lol",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -936,7 +926,6 @@
     {
       "id": "mpg-009",
       "parentId": "mpg-008",
-      "redditScore": 1,
       "body": "dropped him for mayer. I'm bad at this.",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -947,7 +936,6 @@
     {
       "id": "mpg-010",
       "parentId": null,
-      "redditScore": 8,
       "body": "all theses analysts hyped me on burden and now I feel absolutely robbed lol.",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -971,7 +959,6 @@
     {
       "id": "mpg-011",
       "parentId": null,
-      "redditScore": 2,
       "body": "happy rhanodre looked good in the second half. I think both these guys can be top 25ish",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -982,7 +969,6 @@
     {
       "id": "mpg-012",
       "parentId": "mpg-011",
-      "redditScore": 4,
       "body": "LMAO no he didn't, he had one good play all game, terrible in every other snap besides that. cope.",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -993,7 +979,6 @@
     {
       "id": "mpg-013",
       "parentId": "mpg-012",
-      "redditScore": 2,
       "body": "he had 4 carries for 42 yards",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1004,7 +989,6 @@
     {
       "id": "mpg-014",
       "parentId": "mpg-013",
-      "redditScore": -1,
       "body": "one of those were for 24 lmao, his one good play. he's terrible.",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1015,7 +999,6 @@
     {
       "id": "mpg-015",
       "parentId": "mpg-014",
-      "redditScore": 6,
       "body": "well Henderson had 15 carries for 35 yards outside of his first TD he could've taken one of those to the house",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1026,7 +1009,6 @@
     {
       "id": "mpg-016",
       "parentId": null,
-      "redditScore": 2,
       "body": "HENDERSON. SUCK IT MONDRE OWNERS",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1049,7 +1031,6 @@
     {
       "id": "mpg-017",
       "parentId": null,
-      "redditScore": 5,
       "body": "serious question. is drake maye droppable?",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1074,7 +1055,6 @@
     {
       "id": "mpg-018",
       "parentId": "mpg-017",
-      "redditScore": 1,
       "body": "droppable no, benchable, yes",
       "expected": {
         "contextRequirement": "ReplyContext",
@@ -1099,7 +1079,6 @@
     {
       "id": "mpg-019",
       "parentId": null,
-      "redditScore": 15,
       "body": "drake maye is garbage. bright side is I have shough to replace him.",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1136,7 +1115,6 @@
     {
       "id": "mpg-020",
       "parentId": "mpg-019",
-      "redditScore": 3,
       "body": "I'm in the same boat.",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1147,7 +1125,6 @@
     {
       "id": "mpg-021",
       "parentId": null,
-      "redditScore": 7,
       "body": "Loveland.... sigh",
       "expected": {
         "contextRequirement": "GameEventContext",
@@ -1170,7 +1147,6 @@
     {
       "id": "mpg-022",
       "parentId": null,
-      "redditScore": -3,
       "body": "lamar was a waste of a pick. should've waited for burrow.",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1206,7 +1182,6 @@
     {
       "id": "mpg-023",
       "parentId": null,
-      "redditScore": 14,
       "body": "the best case for Loveland is probably bagent.",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1229,7 +1204,6 @@
     {
       "id": "mpg-024",
       "parentId": "mpg-023",
-      "redditScore": 3,
       "body": "burden too honestly.",
       "expected": {
         "contextRequirement": "GameEventContext",
@@ -1252,7 +1226,6 @@
     {
       "id": "mpg-025",
       "parentId": null,
-      "redditScore": 1,
       "body": "start purdy against the dolphins or dart against the rams?",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1277,7 +1250,6 @@
     {
       "id": "mpg-026",
       "parentId": "mpg-025",
-      "redditScore": -1,
       "body": "dart",
       "expected": {
         "contextRequirement": "ReplyContext",
@@ -1300,7 +1272,6 @@
     {
       "id": "mpg-027",
       "parentId": "mpg-026",
-      "redditScore": 3,
       "body": "purdy",
       "expected": {
         "contextRequirement": "GameEventContext",
@@ -1323,7 +1294,6 @@
     {
       "id": "mpg-028",
       "parentId": null,
-      "redditScore": 4,
       "body": "is Bryce a QB1?",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1334,7 +1304,6 @@
     {
       "id": "mpg-029",
       "parentId": "mpg-028",
-      "redditScore": 1,
       "body": "he def looks better",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1345,7 +1314,6 @@
     {
       "id": "mpg-030",
       "parentId": null,
-      "redditScore": 5,
       "body": "Schultz with beautiful stat padding",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1368,7 +1336,6 @@
     {
       "id": "mpg-031",
       "parentId": null,
-      "redditScore": 5,
       "body": "shough 4th quarter champion",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1391,7 +1358,6 @@
     {
       "id": "mpg-032",
       "parentId": null,
-      "redditScore": 3,
       "body": "I really drafted maye over parker Washington",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1415,7 +1381,6 @@
     {
       "id": "mpg-033",
       "parentId": null,
-      "redditScore": -4,
       "body": "philly cheating with no calls and paying off refs... sad really no talent, only win cause they pay refs.",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1426,7 +1391,6 @@
     {
       "id": "mpg-034",
       "parentId": null,
-      "redditScore": 9,
       "body": "was monty hurt? what happened after last weeks game?",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1451,7 +1415,6 @@
     {
       "id": "mpg-035",
       "parentId": "mpg-034",
-      "redditScore": 7,
       "body": "bc the Texans are incompetent idiots",
       "expected": {
         "contextRequirement": "ReplyContext",
@@ -1474,7 +1437,6 @@
     {
       "id": "mpg-036",
       "parentId": "mpg-035",
-      "redditScore": 2,
       "body": "bengals d line was working the Texans all game",
       "expected": {
         "contextRequirement": "ReplyContext",
@@ -1497,7 +1459,6 @@
     {
       "id": "mpg-037",
       "parentId": null,
-      "redditScore": 58,
       "body": "Loveland is the worst draft pick ive ever made and its not close. completely unstartable even before the caleb injury and now its worse.",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1538,7 +1499,6 @@
     {
       "id": "mpg-038",
       "parentId": "mpg-037",
-      "redditScore": 14,
       "body": "I wouldn't say droppable but its clear now he was overdrafted.",
       "expected": {
         "contextRequirement": "ReplyContext",
@@ -1564,7 +1524,6 @@
     {
       "id": "mpg-039",
       "parentId": null,
-      "redditScore": 14,
       "body": "bagent might be better for burden",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1587,7 +1546,6 @@
     {
       "id": "mpg-040",
       "parentId": null,
-      "redditScore": 4,
       "body": "Fucking awful. thank you denzel boston for being the only player on my team to do anything.",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1610,7 +1568,6 @@
     {
       "id": "mpg-041",
       "parentId": null,
-      "redditScore": 1,
       "body": "Watson might be good again?",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1633,7 +1590,6 @@
     {
       "id": "mpg-042",
       "parentId": "mpg-041",
-      "redditScore": 4,
       "body": "Cleveland's line gave him a clean pocket most of the day and he was hitting spots. not ready to say he's back but first time in awhile he looked like the guy they traded for.",
       "expected": {
         "contextRequirement": "ReplyContext",
@@ -1658,7 +1614,6 @@
     {
       "id": "mpg-043",
       "parentId": null,
-      "redditScore": 5,
       "body": "YOOOOO BAGENT TARGETED BURDEN",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1682,7 +1637,6 @@
     {
       "id": "mpg-044",
       "parentId": null,
-      "redditScore": 4,
       "body": "Etienne was a trap",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1705,7 +1659,6 @@
     {
       "id": "mpg-045",
       "parentId": null,
-      "redditScore": 24,
       "body": "one of the worst set of games ever",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1716,7 +1669,6 @@
     {
       "id": "mpg-046",
       "parentId": null,
-      "redditScore": 20,
       "body": "saints hate Etienne",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1740,7 +1692,6 @@
     {
       "id": "mpg-047",
       "parentId": "mpg-046",
-      "redditScore": 8,
       "body": "he had a td called back, would've salvaged it.",
       "expected": {
         "contextRequirement": "ReplyContext",
@@ -1764,7 +1715,6 @@
     {
       "id": "mpg-048",
       "parentId": null,
-      "redditScore": 3,
       "body": "fuck you saints",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1775,7 +1725,6 @@
     {
       "id": "mpg-049",
       "parentId": null,
-      "redditScore": 24,
       "body": "I'm so upset about Caleb. fuck.",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1798,7 +1747,6 @@
     {
       "id": "mpg-050",
       "parentId": null,
-      "redditScore": 12,
       "body": "my caleb Loveland stack 💔",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1832,7 +1780,6 @@
     {
       "id": "mpg-051",
       "parentId": null,
-      "redditScore": 3,
       "body": "can't believe denzel boston is my best receiver",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1855,7 +1802,6 @@
     {
       "id": "mpg-052",
       "parentId": null,
-      "redditScore": 5,
       "body": "hopefully Texans realize after this game that marks sucks and put monty back on the field",
       "expected": {
         "contextRequirement": "SelfContained",
@@ -1879,7 +1825,6 @@
     {
       "id": "mpg-053",
       "parentId": null,
-      "redditScore": 36,
       "body": "caleb owners, what type of bleach we going with tonight?",
       "expected": {
         "contextRequirement": "SelfContained",

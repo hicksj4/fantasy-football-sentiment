@@ -1,3 +1,4 @@
+import { RefreshBluesky } from "@/components/RefreshBluesky";
 import { DashboardTable } from "@/components/DashboardTable";
 import { HighlightCards } from "@/components/HighlightCards";
 import { MetricCard } from "@/components/MetricCard";
@@ -14,6 +15,22 @@ export default async function Home({ searchParams }: PageProps) {
   const params = await searchParams;
   const snapshotKey = params.snapshot ?? "latest";
 
+  const snapshots = await getJson<AnalysisSnapshot[]>("/api/snapshots");
+  const available = snapshots.some(row =>
+    row.status === "Processed" && (snapshotKey === "latest" || row.key === snapshotKey)
+  );
+  if (!available) {
+    return (
+      <main>
+        <section className="panel">
+          <h1>Discussion snapshot unavailable</h1>
+          <p>Collect a sample of public posts and replies from the configured Bluesky feeds.</p>
+          <RefreshBluesky />
+        </section>
+      </main>
+    );
+  }
+
   const [snapshot, highlights, impactPlayers, waivers, panic, mostDiscussed, allPlayers, teams] = await Promise.all([
     getJson<AnalysisSnapshot>(`/api/snapshots/${snapshotKey}`),
     getJson<DashboardHighlights>(`/api/snapshots/${snapshotKey}/highlights`),
@@ -26,36 +43,39 @@ export default async function Home({ searchParams }: PageProps) {
   ]);
 
   const topImpact = impactPlayers[0];
-  const processedAt = snapshot.processedAt ? new Date(snapshot.processedAt).toLocaleDateString() : "Pending";
+  const processedAt = snapshot.processedAt ? new Date(snapshot.processedAt).toLocaleString("en-US", { timeZone: "UTC", dateStyle: "short", timeStyle: "short" }) + " UTC" : "Pending";
 
   return (
     <main>
       <header className="terminal-header snapshot-terminal-header">
         <div>
           <p className="eyebrow">FANTASY FOOTBALL SENTIMENT TERMINAL</p>
-          <h1 className="terminal-title">Game week Reddit snapshot</h1>
-          <p className="snapshot-subtitle">One completed week of r/fantasyfootball game-thread discussion.</p>
+          <h1 className="terminal-title">Fantasy football discussion</h1>
+          <p className="snapshot-subtitle">{snapshot.key === "bluesky" ? "Public Bluesky posts and replies from fantasy and NFL feeds." : "Offline discussion sample."}</p>
         </div>
       </header>
 
       <div className="dashboard-controls snapshot-controls">
         <section className="snapshot-banner" aria-label="Selected snapshot">
           <div>
-            <span>{snapshot.season} • WEEK {snapshot.week}</span>
+            <span>{snapshot.key === "bluesky" ? "BLUESKY" : "OFFLINE"}</span>
             <strong>{snapshot.name}</strong>
           </div>
           <div>
-            <span>GAME WEEK SNAPSHOT</span>
+            <span>SNAPSHOT</span>
             <strong>{snapshot.status}</strong>
           </div>
         </section>
-        <PlayerSearch />
+        <div>
+          <PlayerSearch snapshotKey={snapshot.key} />
+          {snapshot.key === "bluesky" && <RefreshBluesky />}
+        </div>
       </div>
 
-      <HighlightCards highlights={highlights} />
+      <HighlightCards highlights={highlights} snapshotKey={snapshot.key} />
 
       <section className="metrics-grid">
-        <MetricCard label="Comments analyzed" value={snapshot.totalComments} detail={`${snapshot.totalPosts} game threads`} />
+        <MetricCard label="Posts and replies" value={snapshot.totalComments} detail={`${snapshot.totalPosts} threads`} />
         <MetricCard label="Player mentions" value={snapshot.totalPlayerMentions} detail={`${snapshot.uniquePlayersMentioned} players`} />
         <MetricCard
           label="Top discussion impact"

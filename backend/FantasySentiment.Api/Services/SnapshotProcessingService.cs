@@ -13,7 +13,7 @@ public sealed class SnapshotProcessingService(
     TargetContextBuilder targetContextBuilder,
     ThreadContextBuilder threadContextBuilder,
     FantasyIntentClassifier intentClassifier,
-    VoteWeightCalculator voteWeightCalculator,
+    LikeWeightCalculator likeWeightCalculator,
     SentimentScoringPolicy sentimentScoringPolicy,
     ILogger<SnapshotProcessingService> logger)
 {
@@ -119,7 +119,7 @@ public sealed class SnapshotProcessingService(
             return SnapshotCompleteness.Incomplete("snapshot totals are empty");
         }
 
-        var postCount = await db.RedditPosts
+        var postCount = await db.DiscussionThreads
             .AsNoTracking()
             .CountAsync(post => post.SnapshotId == snapshot.Id, cancellationToken);
         if (postCount != snapshot.TotalPosts)
@@ -128,7 +128,7 @@ public sealed class SnapshotProcessingService(
                 $"expected {snapshot.TotalPosts} posts, found {postCount}");
         }
 
-        var commentCount = await db.RedditComments
+        var commentCount = await db.DiscussionComments
             .AsNoTracking()
             .CountAsync(comment => comment.Post.SnapshotId == snapshot.Id, cancellationToken);
         if (commentCount != snapshot.TotalComments)
@@ -201,12 +201,12 @@ public sealed class SnapshotProcessingService(
             .ToListAsync(cancellationToken);
         db.PlayerMentions.RemoveRange(mentions);
 
-        var posts = await db.RedditPosts
+        var posts = await db.DiscussionThreads
             .Include(post => post.Comments)
             .Where(post => post.SnapshotId == snapshotId)
             .ToListAsync(cancellationToken);
-        db.RedditComments.RemoveRange(posts.SelectMany(post => post.Comments));
-        db.RedditPosts.RemoveRange(posts);
+        db.DiscussionComments.RemoveRange(posts.SelectMany(post => post.Comments));
+        db.DiscussionThreads.RemoveRange(posts);
 
         await db.SaveChangesAsync(cancellationToken);
     }
@@ -218,37 +218,27 @@ public sealed class SnapshotProcessingService(
     {
         foreach (var sourcePost in source.Posts)
         {
-            var post = new RedditPost
+            var post = new DiscussionThread
             {
                 SnapshotId = snapshot.Id,
-                RedditId = sourcePost.RedditId,
-                Subreddit = sourcePost.Subreddit,
+                SourceId = sourcePost.SourceId,
+                FeedName = sourcePost.FeedName,
                 Title = sourcePost.Title,
                 CreatedAt = sourcePost.CreatedAt,
-                Url = $"https://reddit.com/r/fantasyfootball/comments/{sourcePost.RedditId}",
-                Score = sourcePost.Score,
-                CommentCount = sourcePost.Comments.Count,
-                PreviousCommentCount = sourcePost.Comments.Count,
-                LastObservedAt = sourcePost.CreatedAt,
-                LastObservedCommentCountAt = sourcePost.CreatedAt,
-                LastAnalyzedAt = DateTimeOffset.UtcNow,
-                LastAnalyzedCommentCount = sourcePost.Comments.Count,
-                AnalysisStatus = RedditAnalysisStatuses.Analyzed,
-                PostType = sourcePost.PostType,
-                AnalysisStatusReason = "imported from snapshot fixture"
+                CommentCount = sourcePost.Comments.Count
             };
 
-            db.RedditPosts.Add(post);
+            db.DiscussionThreads.Add(post);
             foreach (var sourceComment in sourcePost.Comments)
             {
-                db.RedditComments.Add(new RedditComment
+                db.DiscussionComments.Add(new DiscussionComment
                 {
-                    RedditId = sourceComment.RedditId,
+                    SourceId = sourceComment.SourceId,
                     Post = post,
-                    ParentRedditId = sourceComment.ParentRedditId,
+                    ParentSourceId = sourceComment.ParentSourceId,
                     Body = Truncate(sourceComment.Body, 4000) ?? string.Empty,
                     CreatedAt = sourceComment.CreatedAt,
-                    Score = sourceComment.Score
+                    LikeCount = sourceComment.LikeCount
                 });
             }
         }
@@ -263,16 +253,16 @@ public sealed class SnapshotProcessingService(
             .Where(player => player.IsActive)
             .ToListAsync(cancellationToken);
 
-        var comments = await db.RedditComments
+        var comments = await db.DiscussionComments
             .Include(comment => comment.Post)
             .Where(comment => comment.Post.SnapshotId == snapshotId)
             .OrderBy(comment => comment.CreatedAt)
             .ToListAsync(cancellationToken);
 
-        var commentsByRedditId = comments.ToDictionary(
-            comment => comment.RedditId,
+        var commentsBySourceId = comments.ToDictionary(
+            comment => comment.SourceId,
             comment => comment,
-            StringComparer.OrdinalIgnoreCase);
+            StringComparer.Ordinal);
         var resolutionByCommentId = new Dictionary<int, CommentTargetResolution>();
         var processingCommentIds = new HashSet<int>();
         var resolutionStats = new TargetResolutionStats(comments.Count);
@@ -283,7 +273,7 @@ public sealed class SnapshotProcessingService(
             var resolution = ResolveCommentTargets(
                 comment,
                 players,
-                commentsByRedditId,
+                commentsBySourceId,
                 resolutionByCommentId,
                 processingCommentIds,
                 resolutionStats);
@@ -292,9 +282,9 @@ public sealed class SnapshotProcessingService(
                 continue;
             }
 
-            var voteWeight = voteWeightCalculator.Calculate(comment.Score);
-            var parentBody = !string.IsNullOrWhiteSpace(comment.ParentRedditId)
-                             && commentsByRedditId.TryGetValue(comment.ParentRedditId, out var parent)
+            var likeWeight = likeWeightCalculator.Calculate(comment.LikeCount);
+            var parentBody = !string.IsNullOrWhiteSpace(comment.ParentSourceId)
+                             && commentsBySourceId.TryGetValue(comment.ParentSourceId, out var parent)
                 ? parent.Body
                 : null;
 
@@ -351,9 +341,9 @@ public sealed class SnapshotProcessingService(
                     Intent = semanticClassification.LegacyIntent,
                     FantasyActions = SerializeLabels(semanticClassification.FantasyActions),
                     DiscussionSignals = SerializeLabels(semanticClassification.DiscussionSignals),
-                    RedditScore = comment.Score,
-                    VoteWeight = voteWeight,
-                    WeightedSentimentContribution = Math.Round(sentiment.FinalSentimentScore * voteWeight, 3)
+                    LikeCount = comment.LikeCount,
+                    LikeWeight = likeWeight,
+                    WeightedSentimentContribution = Math.Round(sentiment.FinalSentimentScore * likeWeight, 3)
                 });
                 detectedMentions++;
             }
@@ -374,9 +364,9 @@ public sealed class SnapshotProcessingService(
     }
 
     private CommentTargetResolution ResolveCommentTargets(
-        RedditComment comment,
+        DiscussionComment comment,
         IReadOnlyList<Player> players,
-        IReadOnlyDictionary<string, RedditComment> commentsByRedditId,
+        IReadOnlyDictionary<string, DiscussionComment> commentsBySourceId,
         Dictionary<int, CommentTargetResolution> resolutionByCommentId,
         HashSet<int> processingCommentIds,
         TargetResolutionStats stats)
@@ -395,20 +385,20 @@ public sealed class SnapshotProcessingService(
         }
 
         IReadOnlyList<ResolvedCommentTarget> parentTargets = [];
-        if (!string.IsNullOrWhiteSpace(comment.ParentRedditId)
-            && commentsByRedditId.TryGetValue(comment.ParentRedditId, out var parentComment))
+        if (!string.IsNullOrWhiteSpace(comment.ParentSourceId)
+            && commentsBySourceId.TryGetValue(comment.ParentSourceId, out var parentComment))
         {
             parentTargets = ResolveCommentTargets(
                 parentComment,
                 players,
-                commentsByRedditId,
+                commentsBySourceId,
                 resolutionByCommentId,
                 processingCommentIds,
                 stats).Targets;
         }
 
         var resolution = targetResolver.Resolve(new CommentTargetResolutionRequest(
-            comment.RedditId,
+            comment.SourceId,
             comment.Body,
             comment.Post.Title,
             players,
@@ -421,7 +411,7 @@ public sealed class SnapshotProcessingService(
     }
 
     private void TrackResolution(
-        RedditComment comment,
+        DiscussionComment comment,
         CommentTargetResolution resolution,
         TargetResolutionStats stats)
     {
@@ -438,7 +428,7 @@ public sealed class SnapshotProcessingService(
 
             logger.LogDebug(
                 "Skipped comment {CommentId}. Reason: {Reason}. Candidates: {Candidates}.",
-                comment.RedditId,
+                comment.SourceId,
                 resolution.UnresolvedReason,
                 string.Join(", ", resolution.CandidateNames));
             return;
@@ -449,7 +439,7 @@ public sealed class SnapshotProcessingService(
             stats.CountTarget(target.AttributionMethod);
             logger.LogDebug(
                 "Resolved comment {CommentId}. Target: {Target}. Method: {Method}. Confidence: {Confidence}.",
-                comment.RedditId,
+                comment.SourceId,
                 target.PlayerName,
                 target.AttributionMethod,
                 target.Confidence);
@@ -475,14 +465,14 @@ public sealed class SnapshotProcessingService(
                 .Where(sentimentScoringPolicy.CanScore)
                 .ToList();
             var hasScoredSentiment = scoredMentions.Count > 0;
-            var totalVoteWeight = scoredMentions.Sum(mention => mention.VoteWeight);
-            var sampleConfidence = SampleConfidenceCalculator.Calculate(scoredMentions.Count, totalVoteWeight);
+            var totalLikeWeight = scoredMentions.Sum(mention => mention.LikeWeight);
+            var sampleConfidence = SampleConfidenceCalculator.Calculate(scoredMentions.Count, totalLikeWeight);
             var positiveImpact = scoredMentions
                 .Where(mention => mention.FinalSentimentScore > 0)
-                .Sum(mention => mention.FinalSentimentScore * mention.VoteWeight);
+                .Sum(mention => mention.FinalSentimentScore * mention.LikeWeight);
             var negativeImpact = scoredMentions
                 .Where(mention => mention.FinalSentimentScore < 0)
-                .Sum(mention => mention.FinalSentimentScore * mention.VoteWeight);
+                .Sum(mention => mention.FinalSentimentScore * mention.LikeWeight);
 
             db.SnapshotPlayerAggregates.Add(new SnapshotPlayerAggregate
             {
@@ -502,13 +492,13 @@ public sealed class SnapshotProcessingService(
                 SentimentScore = hasScoredSentiment
                     ? Math.Round(scoredMentions.Average(mention => mention.FinalSentimentScore), 3)
                     : 0,
-                CommunitySentimentScore = totalVoteWeight == 0
+                CommunitySentimentScore = totalLikeWeight == 0
                     ? 0
-                    : Math.Round(scoredMentions.Sum(mention => mention.WeightedSentimentContribution) / totalVoteWeight, 3),
-                TotalRedditScore = playerMentions.Sum(mention => mention.RedditScore),
-                TotalVoteWeight = Math.Round(totalVoteWeight, 3),
-                AverageVoteWeight = hasScoredSentiment
-                    ? Math.Round(scoredMentions.Average(mention => mention.VoteWeight), 3)
+                    : Math.Round(scoredMentions.Sum(mention => mention.WeightedSentimentContribution) / totalLikeWeight, 3),
+                TotalLikes = playerMentions.Sum(mention => mention.LikeCount),
+                TotalLikeWeight = Math.Round(totalLikeWeight, 3),
+                AverageLikeWeight = hasScoredSentiment
+                    ? Math.Round(scoredMentions.Average(mention => mention.LikeWeight), 3)
                     : 0,
                 SampleStrengthScore = sampleConfidence.SampleStrengthScore,
                 Confidence = sampleConfidence.Confidence,
