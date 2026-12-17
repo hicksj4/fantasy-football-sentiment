@@ -2,6 +2,15 @@
 
 A local dashboard for player sentiment in public fantasy football discussions on Bluesky. Select a player to see the posts and replies behind a ranking, the parent text when available, and the difference between ordinary and like-weighted sentiment.
 
+## Bluesky overhaul
+
+**This release is a complete overhaul of the original Reddit-based system.** It replaces the data source, collection workflow, database schema and engagement model. The dashboard now refreshes public Bluesky discussions on demand and links each scored post back to its source. The player resolver and fantasy football sentiment rules carry forward.
+
+> [!IMPORTANT]
+> **Breaking change for existing installations.** Start with a separate database and the new migration history. Keep the original database and volume intact. Historical Reddit scores and Bluesky likes measure different activity, so their weighted results should be evaluated separately.
+
+See the [breaking changes](CHANGELOG.md) and [original handpicked Reddit data](reference/reddit/README.md). The [original implementation](https://github.com/hicksj4/fantasy-football-sentiment/tree/4bb940da45176e43fe6e1f48314499e259e3cddb) is available for comparison.
+
 ## Quick start
 
 Use the .NET 10 SDK specified by `global.json`, PostgreSQL 17 (or Docker Desktop), and Node.js 24 with pnpm 11.19.0. Collection uses the public Bluesky AppView and requires no account or API key.

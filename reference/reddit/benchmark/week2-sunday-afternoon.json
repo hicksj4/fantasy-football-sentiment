@@ -1,0 +1,2831 @@
+{
+  "thread": {
+    "name": "OFFICIAL WEEK 2 SUNDAY AFTERNOON GAME THREAD",
+    "type": "GameThread",
+    "postType": "GameThread",
+    "subreddit": "fantasyfootball",
+    "datasetSplit": "Development",
+    "sourceFile": "D:/FF Sentiment Hand Data/Week2AfternoonGameData.txt"
+  },
+  "players": [
+    {
+      "name": "Aaron Rodgers",
+      "team": "PIT",
+      "position": "QB",
+      "aliases": [
+        "Rodgers",
+        "Aaron Rodgers"
+      ]
+    },
+    {
+      "name": "Baker Mayfield",
+      "team": "TB",
+      "position": "QB",
+      "aliases": [
+        "Baker",
+        "Baker Mayfield"
+      ]
+    },
+    {
+      "name": "Bijan Robinson",
+      "team": "ATL",
+      "position": "RB",
+      "aliases": [
+        "Bijan",
+        "Bijan Robinson"
+      ]
+    },
+    {
+      "name": "Breece Hall",
+      "team": "NYJ",
+      "position": "RB",
+      "aliases": [
+        "Breece",
+        "Breece Hall"
+      ]
+    },
+    {
+      "name": "Brian Thomas Jr.",
+      "team": "JAX",
+      "position": "WR",
+      "aliases": [
+        "BTJ",
+        "Brian Thomas Jr"
+      ]
+    },
+    {
+      "name": "Brock Purdy",
+      "team": "SF",
+      "position": "QB",
+      "aliases": [
+        "Purdy",
+        "Brock Purdy"
+      ]
+    },
+    {
+      "name": "Bucky Irving",
+      "team": "TB",
+      "position": "RB",
+      "aliases": [
+        "Bucky",
+        "Bucky Irving"
+      ]
+    },
+    {
+      "name": "Caleb Williams",
+      "team": "CHI",
+      "position": "QB",
+      "aliases": [
+        "Caleb",
+        "Caleb Williams"
+      ]
+    },
+    {
+      "name": "Cam Ward",
+      "team": "TEN",
+      "position": "QB",
+      "aliases": [
+        "Cam Ward"
+      ]
+    },
+    {
+      "name": "CeeDee Lamb",
+      "team": "DAL",
+      "position": "WR",
+      "aliases": [
+        "CeeDee",
+        "Ceedee",
+        "Lamb",
+        "CeeDee Lamb"
+      ]
+    },
+    {
+      "name": "Christian McCaffrey",
+      "team": "SF",
+      "position": "RB",
+      "aliases": [
+        "CMC",
+        "McCaffrey",
+        "Christian McCaffrey",
+        "C. McCaffrey"
+      ]
+    },
+    {
+      "name": "Chuba Hubbard",
+      "team": "CAR",
+      "position": "RB",
+      "aliases": [
+        "Chuba",
+        "Chuba Hubbard"
+      ]
+    },
+    {
+      "name": "Colston Loveland",
+      "team": "CHI",
+      "position": "TE",
+      "aliases": [
+        "Loveland",
+        "Colston Loveland"
+      ]
+    },
+    {
+      "name": "Cooper Rush",
+      "team": "BAL",
+      "position": "QB",
+      "aliases": [
+        "Cooper Rush"
+      ]
+    },
+    {
+      "name": "Dalton Schultz",
+      "team": "HOU",
+      "position": "TE",
+      "aliases": [
+        "Schultz",
+        "Dalton Schultz"
+      ]
+    },
+    {
+      "name": "Darren Waller",
+      "team": "MIA",
+      "position": "TE",
+      "aliases": [
+        "Waller",
+        "Darren Waller"
+      ]
+    },
+    {
+      "name": "Davante Adams",
+      "team": "LAR",
+      "position": "WR",
+      "aliases": [
+        "Adams",
+        "Davante Adams"
+      ]
+    },
+    {
+      "name": "David Montgomery",
+      "team": "DET",
+      "position": "RB",
+      "aliases": [
+        "Monty",
+        "Montgomery",
+        "David Montgomery"
+      ]
+    },
+    {
+      "name": "De'Von Achane",
+      "team": "MIA",
+      "position": "RB",
+      "aliases": [
+        "Achane",
+        "DeVon Achane",
+        "De'Von Achane"
+      ]
+    },
+    {
+      "name": "Denzel Boston",
+      "team": "TEN",
+      "position": "WR",
+      "aliases": [
+        "Denzel Boston"
+      ]
+    },
+    {
+      "name": "Derrick Henry",
+      "team": "BAL",
+      "position": "RB",
+      "aliases": [
+        "Derrick Henry",
+        "King Henry"
+      ]
+    },
+    {
+      "name": "Deshaun Watson",
+      "team": "CLE",
+      "position": "QB",
+      "aliases": [
+        "Watson",
+        "Deshaun",
+        "Deshaun Watson"
+      ]
+    },
+    {
+      "name": "Devaughn Vele",
+      "team": "DEN",
+      "position": "WR",
+      "aliases": [
+        "Vele",
+        "Devaughn Vele"
+      ]
+    },
+    {
+      "name": "DeVonta Smith",
+      "team": "PHI",
+      "position": "WR",
+      "aliases": [
+        "Devonta Smith",
+        "DeVonta Smith",
+        "Smitty"
+      ]
+    },
+    {
+      "name": "Drake London",
+      "team": "ATL",
+      "position": "WR",
+      "aliases": [
+        "Drake London",
+        "London"
+      ]
+    },
+    {
+      "name": "Drake Maye",
+      "team": "NE",
+      "position": "QB",
+      "aliases": [
+        "Drake Maye"
+      ]
+    },
+    {
+      "name": "Emeka Egbuka",
+      "team": "TB",
+      "position": "WR",
+      "aliases": [
+        "Egbuka",
+        "Emeka Egbuka"
+      ]
+    },
+    {
+      "name": "Garrett Wilson",
+      "team": "NYJ",
+      "position": "WR",
+      "aliases": [
+        "Garrett Wilson",
+        "G. Wilson"
+      ]
+    },
+    {
+      "name": "George Pickens",
+      "team": "DAL",
+      "position": "WR",
+      "aliases": [
+        "Pickens",
+        "George Pickens"
+      ]
+    },
+    {
+      "name": "Harold Fannin Jr.",
+      "team": "CLE",
+      "position": "TE",
+      "aliases": [
+        "Fannin",
+        "Harold Fannin"
+      ]
+    },
+    {
+      "name": "Isaiah Likely",
+      "team": "BAL",
+      "position": "TE",
+      "aliases": [
+        "Likely",
+        "Isaiah Likely"
+      ]
+    },
+    {
+      "name": "J.K. Dobbins",
+      "team": "DEN",
+      "position": "RB",
+      "aliases": [
+        "JK Dobbins",
+        "J.K. Dobbins",
+        "Dobbins"
+      ]
+    },
+    {
+      "name": "Ja'Marr Chase",
+      "team": "CIN",
+      "position": "WR",
+      "aliases": [
+        "JaMarr",
+        "Jamaar",
+        "Chase",
+        "Ja'Marr Chase"
+      ]
+    },
+    {
+      "name": "Jalen Coker",
+      "team": "CAR",
+      "position": "WR",
+      "aliases": [
+        "Coker",
+        "Jalen Coker"
+      ]
+    },
+    {
+      "name": "Jalen Hurts",
+      "team": "PHI",
+      "position": "QB",
+      "aliases": [
+        "Hurts",
+        "Jalen Hurts"
+      ]
+    },
+    {
+      "name": "James Cook",
+      "team": "BUF",
+      "position": "RB",
+      "aliases": [
+        "James Cook",
+        "J. Cook"
+      ]
+    },
+    {
+      "name": "Javonte Williams",
+      "team": "DAL",
+      "position": "RB",
+      "aliases": [
+        "Javonte",
+        "Javonte Williams"
+      ]
+    },
+    {
+      "name": "Jaxon Smith-Njigba",
+      "team": "SEA",
+      "position": "WR",
+      "aliases": [
+        "JSN",
+        "Jaxon Smith-Njigba",
+        "Jaxon Smith",
+        "Smith-Njigba"
+      ]
+    },
+    {
+      "name": "Jayden Reed",
+      "team": "GB",
+      "position": "WR",
+      "aliases": [
+        "Jayden Reed",
+        "J Reed"
+      ]
+    },
+    {
+      "name": "Jaylen Waddle",
+      "team": "MIA",
+      "position": "WR",
+      "aliases": [
+        "Waddle",
+        "Jaylen Waddle"
+      ]
+    },
+    {
+      "name": "Joe Burrow",
+      "team": "CIN",
+      "position": "QB",
+      "aliases": [
+        "Burrow",
+        "Joe Burrow"
+      ]
+    },
+    {
+      "name": "Justin Herbert",
+      "team": "LAC",
+      "position": "QB",
+      "aliases": [
+        "Herbert",
+        "Justin Herbert"
+      ]
+    },
+    {
+      "name": "Justin Jefferson",
+      "team": "MIN",
+      "position": "WR",
+      "aliases": [
+        "Jefferson",
+        "Justin Jefferson",
+        "JJettas",
+        "Jettas"
+      ]
+    },
+    {
+      "name": "Juwan Johnson",
+      "team": "NO",
+      "position": "TE",
+      "aliases": [
+        "Juwan",
+        "Juwan Johnson"
+      ]
+    },
+    {
+      "name": "Khalif Raymond",
+      "team": "DET",
+      "position": "WR",
+      "aliases": [
+        "Khalif Raymond"
+      ]
+    },
+    {
+      "name": "Kyle Monangai",
+      "team": "CHI",
+      "position": "RB",
+      "aliases": [
+        "Monangai",
+        "Kyle Monangai"
+      ]
+    },
+    {
+      "name": "Kyle Pitts",
+      "team": "ATL",
+      "position": "TE",
+      "aliases": [
+        "Pitts",
+        "Kyle Pitts"
+      ]
+    },
+    {
+      "name": "Ladd McConkey",
+      "team": "LAC",
+      "position": "WR",
+      "aliases": [
+        "Ladd",
+        "Ladd McConkey"
+      ]
+    },
+    {
+      "name": "Lamar Jackson",
+      "team": "BAL",
+      "position": "QB",
+      "aliases": [
+        "Lamar",
+        "Lamar Jackson"
+      ]
+    },
+    {
+      "name": "Luther Burden",
+      "team": "CHI",
+      "position": "WR",
+      "aliases": [
+        "Burden",
+        "Luther Burden"
+      ]
+    },
+    {
+      "name": "Malik Nabers",
+      "team": "NYG",
+      "position": "WR",
+      "aliases": [
+        "Nabers",
+        "Malik Nabers"
+      ]
+    },
+    {
+      "name": "Mark Andrews",
+      "team": "BAL",
+      "position": "TE",
+      "aliases": [
+        "Mandrews",
+        "Andrews",
+        "Mark Andrews"
+      ]
+    },
+    {
+      "name": "Mike Evans",
+      "team": "TB",
+      "position": "WR",
+      "aliases": [
+        "Evans",
+        "Mike Evans"
+      ]
+    },
+    {
+      "name": "Nick Chubb",
+      "team": "HOU",
+      "position": "RB",
+      "aliases": [
+        "Chubb",
+        "Nick Chubb"
+      ]
+    },
+    {
+      "name": "Omarion Hampton",
+      "team": "LAC",
+      "position": "RB",
+      "aliases": [
+        "Hampton",
+        "Omarion Hampton",
+        "Omarian",
+        "Omarion"
+      ]
+    },
+    {
+      "name": "Parker Washington",
+      "team": "JAX",
+      "position": "WR",
+      "aliases": [
+        "Parker Washington",
+        "Parker"
+      ]
+    },
+    {
+      "name": "Puka Nacua",
+      "team": "LAR",
+      "position": "WR",
+      "aliases": [
+        "Puka",
+        "Nacua",
+        "Puka Nacua"
+      ]
+    },
+    {
+      "name": "Quentin Johnston",
+      "team": "LAC",
+      "position": "WR",
+      "aliases": [
+        "QJ",
+        "Quentin Johnston"
+      ]
+    },
+    {
+      "name": "Rachaad White",
+      "team": "TB",
+      "position": "RB",
+      "aliases": [
+        "Rachaad",
+        "Rachaad White",
+        "White"
+      ]
+    },
+    {
+      "name": "Rhamondre Stevenson",
+      "team": "NE",
+      "position": "RB",
+      "aliases": [
+        "Rhamondre",
+        "Mondre",
+        "Rhamondre Stevenson"
+      ]
+    },
+    {
+      "name": "Rome Odunze",
+      "team": "CHI",
+      "position": "WR",
+      "aliases": [
+        "Rome Odunze",
+        "Odunze"
+      ]
+    },
+    {
+      "name": "Saquon Barkley",
+      "team": "PHI",
+      "position": "RB",
+      "aliases": [
+        "Saquon",
+        "Barkley",
+        "Saquon Barkley"
+      ]
+    },
+    {
+      "name": "Tank Bigsby",
+      "team": "JAX",
+      "position": "RB",
+      "aliases": [
+        "Tank Bigsby",
+        "Bigsby"
+      ]
+    },
+    {
+      "name": "Tetairoa McMillan",
+      "team": "CAR",
+      "position": "WR",
+      "aliases": [
+        "Tet",
+        "Tetairoa McMillan"
+      ]
+    },
+    {
+      "name": "Tory Horton",
+      "team": "SEA",
+      "position": "WR",
+      "aliases": [
+        "Horton",
+        "Tory Horton"
+      ]
+    },
+    {
+      "name": "Travis Etienne Jr.",
+      "team": "JAX",
+      "position": "RB",
+      "aliases": [
+        "Etienne",
+        "ETN",
+        "Travis Etienne"
+      ]
+    },
+    {
+      "name": "TreVeyon Henderson",
+      "team": "NE",
+      "position": "RB",
+      "aliases": [
+        "TreVeyon Henderson"
+      ]
+    },
+    {
+      "name": "Trevor Lawrence",
+      "team": "JAX",
+      "position": "QB",
+      "aliases": [
+        "TLAW",
+        "Trevor Lawrence"
+      ]
+    },
+    {
+      "name": "Trey McBride",
+      "team": "ARI",
+      "position": "TE",
+      "aliases": [
+        "McBride",
+        "Trey McBride"
+      ]
+    },
+    {
+      "name": "Tucker Kraft",
+      "team": "GB",
+      "position": "TE",
+      "aliases": [
+        "Kraft",
+        "Tucker Kraft"
+      ]
+    },
+    {
+      "name": "Tyler Shough",
+      "team": "NO",
+      "position": "QB",
+      "aliases": [
+        "Shough",
+        "Tyler Shough"
+      ]
+    },
+    {
+      "name": "Tyler Warren",
+      "team": "IND",
+      "position": "TE",
+      "aliases": [
+        "Warren",
+        "Tyler Warren"
+      ]
+    },
+    {
+      "name": "Woody Marks",
+      "team": "HOU",
+      "position": "RB",
+      "aliases": [
+        "Woody Marks"
+      ]
+    },
+    {
+      "name": "Zay Flowers",
+      "team": "BAL",
+      "position": "WR",
+      "aliases": [
+        "Zay",
+        "Flowers",
+        "Zay Flowers"
+      ]
+    }
+  ],
+  "referenceResults": [
+    {
+      "player": "Jaxon Smith-Njigba",
+      "fantasyPointsHalfPpr": 33.5,
+      "weeklyOverallRank": 2
+    },
+    {
+      "player": "Dak Prescott",
+      "fantasyPointsHalfPpr": 29.8,
+      "weeklyOverallRank": 4
+    }
+  ],
+  "comments": [
+    {
+      "id": "aft-001",
+      "parentId": null,
+      "redditScore": 4,
+      "body": "JSN is him",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Jaxon Smith-Njigba",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Positive",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-002",
+      "parentId": null,
+      "redditScore": 4,
+      "body": "How does JSN get that open. he's their only good player",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Jaxon Smith-Njigba",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Positive",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance",
+              "UsageOpportunity"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-003",
+      "parentId": "aft-002",
+      "redditScore": 4,
+      "body": "cooked tf out that boy",
+      "expected": {
+        "contextRequirement": "ReplyContext",
+        "targets": [
+          {
+            "player": "Jaxon Smith-Njigba",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Positive",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ],
+            "isDebatable": true,
+            "alternativeLabels": [
+              "Negative if interpreted as the defender being cooked rather than JSN making the play look easy."
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development",
+      "notes": "Reply is interpreted as JSN beating coverage, not negative sentiment toward JSN."
+    },
+    {
+      "id": "aft-004",
+      "parentId": null,
+      "redditScore": 6,
+      "body": "taking puka over JSN just might haunt me",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Puka Nacua",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Neutral",
+            "perspective": "OwnRoster",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Comparison",
+              "DraftRegret"
+            ]
+          },
+          {
+            "player": "Jaxon Smith-Njigba",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Positive",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Comparison",
+              "DraftRegret"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-005",
+      "parentId": null,
+      "redditScore": 5,
+      "body": "JSN is fucking INSANE!!!",
+      "expected": {
+        "contextRequirement": "GameEventContext",
+        "targets": [
+          {
+            "player": "Jaxon Smith-Njigba",
+            "fantasyOutlook": "Unknown",
+            "playerEvaluation": "Unknown",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-006",
+      "parentId": null,
+      "redditScore": 6,
+      "body": "JSN",
+      "expected": {
+        "contextRequirement": "GameEventContext",
+        "targets": [
+          {
+            "player": "Jaxon Smith-Njigba",
+            "fantasyOutlook": "Unknown",
+            "playerEvaluation": "Unknown",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-007",
+      "parentId": null,
+      "redditScore": 19,
+      "body": "JSN is the truth",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Jaxon Smith-Njigba",
+            "fantasyOutlook": "Unknown",
+            "playerEvaluation": "Unknown",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-008",
+      "parentId": null,
+      "redditScore": 5,
+      "body": "JSN is a god",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Jaxon Smith-Njigba",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "StrongPositive",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-009",
+      "parentId": null,
+      "redditScore": 3,
+      "body": "fell for the chargers hype",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": []
+      },
+      "datasetSplit": "Development",
+      "notes": "Team-level regret should not create a player target."
+    },
+    {
+      "id": "aft-010",
+      "parentId": null,
+      "redditScore": 3,
+      "body": "chargers are straight ASS",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": []
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-011",
+      "parentId": null,
+      "redditScore": 4,
+      "body": "why tf did I start Ladd man..",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Ladd McConkey",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Neutral",
+            "perspective": "OwnRoster",
+            "fantasyActions": [
+              "Start"
+            ],
+            "discussionSignals": [],
+            "reasons": [
+              "LineupRegret",
+              "FantasyProduction"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-012",
+      "parentId": null,
+      "redditScore": 2,
+      "body": "you can drop Herbert",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Justin Herbert",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Unknown",
+            "perspective": "Unknown",
+            "fantasyActions": [
+              "Drop"
+            ],
+            "discussionSignals": [],
+            "reasons": [
+              "FantasyProduction"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-013",
+      "parentId": null,
+      "redditScore": 2,
+      "body": "chargers are done",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": []
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-014",
+      "parentId": null,
+      "redditScore": 4,
+      "body": "Tucker kraft welcome to the waiver wire buddy",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Tucker Kraft",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Unknown",
+            "perspective": "Unknown",
+            "fantasyActions": [
+              "Drop"
+            ],
+            "discussionSignals": [],
+            "reasons": [
+              "WaiverDrop"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-015",
+      "parentId": null,
+      "redditScore": 1,
+      "body": "ceedee already almost has 100 yards lol",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "CeeDee Lamb",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Positive",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "FantasyProduction"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-016",
+      "parentId": null,
+      "redditScore": 2,
+      "body": "people panicked way too much on CMC",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Christian McCaffrey",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Unknown",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "AntiPanic"
+            ],
+            "isDebatable": true,
+            "alternativeLabels": [
+              "Positive playerEvaluation if read as direct confidence in CMC."
+            ],
+            "notes": "Author says prior panic was excessive; do not label Panic just because the word appears."
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-017",
+      "parentId": null,
+      "redditScore": 4,
+      "body": "Ceedee has 18 points halfway into the 1st quarter",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "CeeDee Lamb",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Positive",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "FantasyProduction"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-018",
+      "parentId": null,
+      "redditScore": 6,
+      "body": "jeanty man wtf 😭 this is not my week",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": []
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-019",
+      "parentId": null,
+      "redditScore": 1,
+      "body": "Guess who started Caleb and Loveland and is facing JSN and Lamb 😀",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Caleb Williams",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Neutral",
+            "perspective": "OwnRoster",
+            "fantasyActions": [
+              "Start"
+            ],
+            "discussionSignals": [],
+            "reasons": [
+              "LineupRegret"
+            ]
+          },
+          {
+            "player": "Colston Loveland",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Neutral",
+            "perspective": "OwnRoster",
+            "fantasyActions": [
+              "Start"
+            ],
+            "discussionSignals": [],
+            "reasons": [
+              "LineupRegret"
+            ]
+          },
+          {
+            "player": "Jaxon Smith-Njigba",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Unknown",
+            "perspective": "OpponentRoster",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "FantasyProduction",
+              "OpponentPerspective"
+            ]
+          },
+          {
+            "player": "CeeDee Lamb",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Unknown",
+            "perspective": "OpponentRoster",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "FantasyProduction",
+              "OpponentPerspective"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development",
+      "notes": "Two own-roster starts are contrasted against two opponent-roster players."
+    },
+    {
+      "id": "aft-020",
+      "parentId": null,
+      "redditScore": 4,
+      "body": "Holy fuck CMC",
+      "expected": {
+        "contextRequirement": "GameEventContext",
+        "targets": [
+          {
+            "player": "Christian McCaffrey",
+            "fantasyOutlook": "Unknown",
+            "playerEvaluation": "Unknown",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-021",
+      "parentId": null,
+      "redditScore": 3,
+      "body": "CMC, we are back.",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Christian McCaffrey",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Positive",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-022",
+      "parentId": null,
+      "redditScore": 7,
+      "body": "So George Pickens is…..fantasy irrelevant",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "George Pickens",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Neutral",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "UsageOpportunity",
+              "RoleCompetition"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-023",
+      "parentId": "aft-022",
+      "redditScore": 1,
+      "body": "seems like it yeah",
+      "expected": {
+        "contextRequirement": "ReplyContext",
+        "targets": [
+          {
+            "player": "George Pickens",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Neutral",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "UsageOpportunity"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-024",
+      "parentId": null,
+      "redditScore": 1,
+      "body": "They call him Lamb League Winner",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "CeeDee Lamb",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Positive",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-025",
+      "parentId": null,
+      "redditScore": 4,
+      "body": "Justin Herbert is overrated garbage",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Justin Herbert",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "StrongNegative",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-026",
+      "parentId": null,
+      "redditScore": 3,
+      "body": "have a feeling dak buries me",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": []
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-027",
+      "parentId": null,
+      "redditScore": 6,
+      "body": "They really said to go all-in on the Chargers",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": []
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-028",
+      "parentId": null,
+      "redditScore": 4,
+      "body": "Let's go Ceedee!",
+      "expected": {
+        "contextRequirement": "GameEventContext",
+        "targets": [
+          {
+            "player": "CeeDee Lamb",
+            "fantasyOutlook": "Unknown",
+            "playerEvaluation": "Unknown",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-029",
+      "parentId": null,
+      "redditScore": 5,
+      "body": "I could have had Lamb, but I chose Barkley instead. What the fuck was I thinking?",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "CeeDee Lamb",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Positive",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "DraftRegret",
+              "Comparison"
+            ]
+          },
+          {
+            "player": "Saquon Barkley",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Neutral",
+            "perspective": "OwnRoster",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "DraftRegret",
+              "Comparison"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-030",
+      "parentId": null,
+      "redditScore": 7,
+      "body": "Pickens is firmly WR2 on the cowboys no idea why I drafted him so high",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "George Pickens",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Neutral",
+            "perspective": "OwnRoster",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "DraftRegret"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-031",
+      "parentId": null,
+      "redditScore": 1,
+      "body": "CeeDee save me from colston loveland",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "CeeDee Lamb",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Positive",
+            "perspective": "OwnRoster",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "FantasyProduction",
+              "LineupRegret"
+            ]
+          },
+          {
+            "player": "Colston Loveland",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Negative",
+            "perspective": "OwnRoster",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "FantasyProduction",
+              "LineupRegret"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-032",
+      "parentId": null,
+      "redditScore": 4,
+      "body": "TLAW rushing td would be peak",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Trevor Lawrence",
+            "fantasyOutlook": "Unknown",
+            "playerEvaluation": "Unknown",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "FantasyProduction"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-033",
+      "parentId": null,
+      "redditScore": 1,
+      "body": "Def should have started Washington over Ladd 🥲",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Parker Washington",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Unknown",
+            "perspective": "OwnRoster",
+            "fantasyActions": [
+              "Start"
+            ],
+            "discussionSignals": [],
+            "reasons": [
+              "LineupRegret",
+              "Comparison"
+            ]
+          },
+          {
+            "player": "Ladd McConkey",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Neutral",
+            "perspective": "OwnRoster",
+            "fantasyActions": [
+              "Start"
+            ],
+            "discussionSignals": [],
+            "reasons": [
+              "LineupRegret",
+              "Comparison"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-034",
+      "parentId": null,
+      "redditScore": 2,
+      "body": "Terrible throw to Pickens by Dak",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "George Pickens",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Neutral",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "QuarterbackPlay"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-035",
+      "parentId": null,
+      "redditScore": 6,
+      "body": "Parker Washington hype was real",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Parker Washington",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Positive",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-036",
+      "parentId": null,
+      "redditScore": 2,
+      "body": "Where the fuck is Ladd man",
+      "expected": {
+        "contextRequirement": "GameEventContext",
+        "targets": [
+          {
+            "player": "Ladd McConkey",
+            "fantasyOutlook": "Unknown",
+            "playerEvaluation": "Unknown",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-037",
+      "parentId": null,
+      "redditScore": 2,
+      "body": "Come on Herbert get it together",
+      "expected": {
+        "contextRequirement": "GameEventContext",
+        "targets": [
+          {
+            "player": "Justin Herbert",
+            "fantasyOutlook": "Unknown",
+            "playerEvaluation": "Unknown",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-038",
+      "parentId": null,
+      "redditScore": 7,
+      "body": "Was Ladd really a rug pull?",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Ladd McConkey",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Neutral",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "FantasyProduction"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-039",
+      "parentId": "aft-038",
+      "redditScore": 3,
+      "body": "He has broken ribs!",
+      "expected": {
+        "contextRequirement": "ReplyContext",
+        "targets": [
+          {
+            "player": "Ladd McConkey",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Neutral",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [
+              "Injury"
+            ],
+            "reasons": [
+              "Injury"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-040",
+      "parentId": null,
+      "redditScore": 3,
+      "body": "Man all Chargers are Sell for a bag of chips.",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": []
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-041",
+      "parentId": null,
+      "redditScore": 3,
+      "body": "Waddle is droppable",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Jaylen Waddle",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Neutral",
+            "perspective": "Unknown",
+            "fantasyActions": [
+              "Drop"
+            ],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-042",
+      "parentId": null,
+      "redditScore": 4,
+      "body": "Chargers might legit finish last this year",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": []
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-043",
+      "parentId": null,
+      "redditScore": 11,
+      "body": "is herbert even startable bouta drop my next up qb for bryce young",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Justin Herbert",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Neutral",
+            "perspective": "Unknown",
+            "fantasyActions": [
+              "Drop",
+              "Start"
+            ],
+            "discussionSignals": [],
+            "reasons": [
+              "LineupRegret",
+              "QuarterbackPlay"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-044",
+      "parentId": "aft-043",
+      "redditScore": 2,
+      "body": "Barring a big turnaround, he’s a QB2 at best",
+      "expected": {
+        "contextRequirement": "ReplyContext",
+        "targets": [
+          {
+            "player": "Justin Herbert",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Negative",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "QuarterbackPlay"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-045",
+      "parentId": null,
+      "redditScore": 1,
+      "body": "WADDLE WHAT A CATCH",
+      "expected": {
+        "contextRequirement": "GameEventContext",
+        "targets": [
+          {
+            "player": "Jaylen Waddle",
+            "fantasyOutlook": "Unknown",
+            "playerEvaluation": "Unknown",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "FantasyProduction"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-046",
+      "parentId": null,
+      "redditScore": 4,
+      "body": "How are the Chargers this bad? Genuinely how?",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": []
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-047",
+      "parentId": null,
+      "redditScore": 2,
+      "body": "Have JSN + McBride let’s goooo",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Trey McBride",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Unknown",
+            "perspective": "OwnRoster",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          },
+          {
+            "player": "Jaxon Smith-Njigba",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Unknown",
+            "perspective": "OwnRoster",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-048",
+      "parentId": null,
+      "redditScore": 4,
+      "body": "LADD IS ALIVE",
+      "expected": {
+        "contextRequirement": "GameEventContext",
+        "targets": [
+          {
+            "player": "Ladd McConkey",
+            "fantasyOutlook": "Unknown",
+            "playerEvaluation": "Unknown",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-049",
+      "parentId": null,
+      "redditScore": 8,
+      "body": "FINALLY - THROW THE BALL TO HAMPTON HOLY SHIT",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Omarion Hampton",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Neutral",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "UsageOpportunity"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-050",
+      "parentId": null,
+      "redditScore": 8,
+      "body": "So Justin Herbert is droppable after this week right?",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Justin Herbert",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Negative",
+            "perspective": "Unknown",
+            "fantasyActions": [
+              "Drop"
+            ],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-051",
+      "parentId": "aft-050",
+      "redditScore": 2,
+      "body": "I'm doing it",
+      "expected": {
+        "contextRequirement": "ReplyContext",
+        "targets": [
+          {
+            "player": "Justin Herbert",
+            "fantasyOutlook": "Unknown",
+            "playerEvaluation": "Unknown",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-052",
+      "parentId": null,
+      "redditScore": 1,
+      "body": "I LOVE YOU HAMPTON!!!",
+      "expected": {
+        "contextRequirement": "GameEventContext",
+        "targets": [
+          {
+            "player": "Omarion Hampton",
+            "fantasyOutlook": "Unknown",
+            "playerEvaluation": "Unknown",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-053",
+      "parentId": null,
+      "redditScore": 2,
+      "body": "Omarion Hampton my beautiful pookie",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Omarion Hampton",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Positive",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-054",
+      "parentId": null,
+      "redditScore": 12,
+      "body": "Loveland is bust of the yr so far",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Colston Loveland",
+            "fantasyOutlook": "StrongNegative",
+            "playerEvaluation": "Negative",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "FantasyProduction",
+              "DraftRegret"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-055",
+      "parentId": "aft-054",
+      "redditScore": 2,
+      "body": "praying tyson bagent hyper targets him going forward. literally can't get worse",
+      "expected": {
+        "contextRequirement": "ReplyContext",
+        "targets": [
+          {
+            "player": "Colston Loveland",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Neutral",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "UsageOpportunity",
+              "QuarterbackPlay"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-056",
+      "parentId": null,
+      "redditScore": 14,
+      "body": "Damn Burden almost got saved if that TD was better thrown",
+      "expected": {
+        "contextRequirement": "GameEventContext",
+        "targets": [
+          {
+            "player": "Luther Burden",
+            "fantasyOutlook": "Neutral",
+            "playerEvaluation": "Neutral",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "CalledBackPlay",
+              "QuarterbackPlay"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development",
+      "notes": "Game-event context is needed to know whether this is praise, frustration, or neutral variance."
+    },
+    {
+      "id": "aft-057",
+      "parentId": null,
+      "redditScore": 10,
+      "body": "Jsn is so fucking good",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Jaxon Smith-Njigba",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Positive",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-058",
+      "parentId": null,
+      "redditScore": 21,
+      "body": "Opp JSN outscored my five early game players on one play. AMA.",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Jaxon Smith-Njigba",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "StrongPositive",
+            "perspective": "OpponentRoster",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "FantasyProduction",
+              "OpponentPerspective"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-059",
+      "parentId": null,
+      "redditScore": 12,
+      "body": "JSN is like WR8 on the day with one play",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Jaxon Smith-Njigba",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Positive",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "FantasyProduction"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-060",
+      "parentId": null,
+      "redditScore": 7,
+      "body": "White looks way better than Croskey Merrit",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": []
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-061",
+      "parentId": "aft-060",
+      "redditScore": 2,
+      "body": "agree",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": []
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-062",
+      "parentId": null,
+      "redditScore": 9,
+      "body": "Parker Washington is going to be a top 10 WR. Can’t believe how many haters he had",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Parker Washington",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Positive",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-063",
+      "parentId": null,
+      "redditScore": 6,
+      "body": "I love the Arizona McBrides",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": []
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-064",
+      "parentId": null,
+      "redditScore": 7,
+      "body": "Save me Lord JSN",
+      "expected": {
+        "contextRequirement": "GameEventContext",
+        "targets": [
+          {
+            "player": "Jaxon Smith-Njigba",
+            "fantasyOutlook": "Unknown",
+            "playerEvaluation": "Unknown",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-065",
+      "parentId": null,
+      "redditScore": 7,
+      "body": "jsn is fantasy god",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Jaxon Smith-Njigba",
+            "fantasyOutlook": "StrongPositive",
+            "playerEvaluation": "StrongPositive",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-066",
+      "parentId": null,
+      "redditScore": 7,
+      "body": "PARKER WASHINGTON IS A STUD",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Parker Washington",
+            "fantasyOutlook": "StrongPositive",
+            "playerEvaluation": "StrongPositive",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-067",
+      "parentId": null,
+      "redditScore": 7,
+      "body": "🚨 🚨 Justin Herbert has a point 🚨 🚨",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Justin Herbert",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Neutral",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Sarcasm",
+              "FantasyProduction"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-068",
+      "parentId": null,
+      "redditScore": 7,
+      "body": "IMAGINE LOSING TO DESHAUN",
+      "expected": {
+        "contextRequirement": "GameEventContext",
+        "targets": [
+          {
+            "player": "Deshaun Watson",
+            "fantasyOutlook": "Unknown",
+            "playerEvaluation": "Unknown",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-069",
+      "parentId": null,
+      "redditScore": 7,
+      "body": "Baker fucking up the revenge game that everyone took as a free win was the most predictable outcome",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Baker Mayfield",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Positive",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "QuarterbackPlay"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-070",
+      "parentId": null,
+      "redditScore": 6,
+      "body": "JSN IS A BEAST sheesh",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Jaxon Smith-Njigba",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Positive",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-071",
+      "parentId": null,
+      "redditScore": 6,
+      "body": "JSN JSN JSN",
+      "expected": {
+        "contextRequirement": "GameEventContext",
+        "targets": [
+          {
+            "player": "Jaxon Smith-Njigba",
+            "fantasyOutlook": "Unknown",
+            "playerEvaluation": "Unknown",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-072",
+      "parentId": null,
+      "redditScore": 6,
+      "body": "BAKER LOL… Imfao even",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Baker Mayfield",
+            "fantasyOutlook": "Unknown",
+            "playerEvaluation": "Unknown",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "QuarterbackPlay"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-073",
+      "parentId": null,
+      "redditScore": 6,
+      "body": "BTJ earned his WR3 role",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Brian Thomas Jr.",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Neutral",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "UsageOpportunity"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-074",
+      "parentId": null,
+      "redditScore": 6,
+      "body": "Javonte having 4.5 is gross",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Javonte Williams",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Negative",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-075",
+      "parentId": "aft-074",
+      "redditScore": 1,
+      "body": "Probably gonna see this a lot from him. without TDs he's useless.",
+      "expected": {
+        "contextRequirement": "ReplyContext",
+        "targets": [
+          {
+            "player": "Javonte Williams",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Negative",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-076",
+      "parentId": null,
+      "redditScore": 6,
+      "body": "Fuck I’m selling Hampton ASAP",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Omarion Hampton",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Negative",
+            "perspective": "Unknown",
+            "fantasyActions": [
+              "Sell"
+            ],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-077",
+      "parentId": null,
+      "redditScore": 6,
+      "body": "JSN is unbelievable",
+      "expected": {
+        "contextRequirement": "GameEventContext",
+        "targets": [
+          {
+            "player": "Jaxon Smith-Njigba",
+            "fantasyOutlook": "Unknown",
+            "playerEvaluation": "Unknown",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-078",
+      "parentId": null,
+      "redditScore": 6,
+      "body": "OMARIAN NO",
+      "expected": {
+        "contextRequirement": "GameEventContext",
+        "targets": [
+          {
+            "player": "Omarion Hampton",
+            "fantasyOutlook": "Unknown",
+            "playerEvaluation": "Unknown",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-079",
+      "parentId": null,
+      "redditScore": 6,
+      "body": "Jaxon Smith is killing me man...",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Jaxon Smith-Njigba",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Positive",
+            "perspective": "OpponentRoster",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "OpponentPerspective"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-080",
+      "parentId": null,
+      "redditScore": 5,
+      "body": "JSN my lord and savior!!",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Jaxon Smith-Njigba",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Positive",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-081",
+      "parentId": null,
+      "redditScore": 5,
+      "body": "I cannot believe I got ceedee in the 2nd round",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "CeeDee Lamb",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Unknown",
+            "perspective": "OwnRoster",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "DraftRegret"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-082",
+      "parentId": "aft-081",
+      "redditScore": 1,
+      "body": "same my bozo ass work league let him fall to 19 🤣",
+      "expected": {
+        "contextRequirement": "ReplyContext",
+        "targets": [
+          {
+            "player": "CeeDee Lamb",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Unknown",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "DraftRegret"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-083",
+      "parentId": null,
+      "redditScore": 5,
+      "body": "Imagine if Hampton was good.",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Omarion Hampton",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Negative",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-084",
+      "parentId": "aft-083",
+      "redditScore": 2,
+      "body": "My team might have a chance if that were the case.",
+      "expected": {
+        "contextRequirement": "ReplyContext",
+        "targets": [
+          {
+            "player": "Omarion Hampton",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Negative",
+            "perspective": "OwnRoster",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "LineupRegret"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-085",
+      "parentId": null,
+      "redditScore": 5,
+      "body": "Justin Herbert is ass cheeks",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Justin Herbert",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Negative",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-086",
+      "parentId": null,
+      "redditScore": 5,
+      "body": "Yall Arizona might be a good team?",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": []
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-087",
+      "parentId": "aft-086",
+      "redditScore": 2,
+      "body": "They have loads of talent on the offense, I was so confused how they were projected the worst team in the league.",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": []
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-088",
+      "parentId": null,
+      "redditScore": 5,
+      "body": "MCBRIDEEEEE",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": []
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-089",
+      "parentId": null,
+      "redditScore": 5,
+      "body": "I'm about to drop Herbert. \"Screw it I'll figure it out\" might be a better plan anyway",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Justin Herbert",
+            "fantasyOutlook": "Negative",
+            "playerEvaluation": "Negative",
+            "perspective": "Unknown",
+            "fantasyActions": [
+              "Drop"
+            ],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-090",
+      "parentId": null,
+      "redditScore": 5,
+      "body": "Yea my terry pick was a fucking waste",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": []
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-091",
+      "parentId": null,
+      "redditScore": 5,
+      "body": "I actually like the new Seattle OC better than Kubiak for JSN",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Jaxon Smith-Njigba",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Neutral",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Comparison"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-092",
+      "parentId": null,
+      "redditScore": 5,
+      "body": "Chargers might actually start 0-7",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": []
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-093",
+      "parentId": null,
+      "redditScore": 5,
+      "body": "Holy shit Herbert you are disgusting man",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Justin Herbert",
+            "fantasyOutlook": "Unknown",
+            "playerEvaluation": "Unknown",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ],
+            "isDebatable": true,
+            "alternativeLabels": [
+              "Positive if disgusting is used as sports slang for an impressive play.",
+              "Negative if disgust is literal frustration."
+            ],
+            "notes": "Sports slang makes the target polarity unclear without game context."
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-094",
+      "parentId": null,
+      "redditScore": 5,
+      "body": "Chargers are dog shit",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": []
+      },
+      "datasetSplit": "Development"
+    },
+    {
+      "id": "aft-095",
+      "parentId": null,
+      "redditScore": 5,
+      "body": "JSN might be the best player in fantasy",
+      "expected": {
+        "contextRequirement": "SelfContained",
+        "targets": [
+          {
+            "player": "Jaxon Smith-Njigba",
+            "fantasyOutlook": "Positive",
+            "playerEvaluation": "Positive",
+            "perspective": "Unknown",
+            "fantasyActions": [],
+            "discussionSignals": [],
+            "reasons": [
+              "Performance"
+            ]
+          }
+        ]
+      },
+      "datasetSplit": "Development"
+    }
+  ]
+}
