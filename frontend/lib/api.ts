@@ -1,3 +1,23 @@
+export type TrendCount = { count: number; rank: number };
+export type SleeperTrends = {
+  asOf: string;
+  addListSize: number | null;
+  dropListSize: number | null;
+  players: Record<string, { adds: TrendCount | null; drops: TrendCount | null }>;
+};
+export type ResolutionFlag = {
+  sourceId: string;
+  body: string;
+  feedName: string;
+  createdAt: string;
+  resolutionIssue: string;
+};
+
+export async function getTrends(key: string) {
+  if (!key.startsWith("bluesky-nfl-")) return undefined;
+  return getJson<SleeperTrends>("/api/sleeper/trends").catch(() => null);
+}
+
 export type DashboardPlayer = {
   playerId: number;
   name: string;

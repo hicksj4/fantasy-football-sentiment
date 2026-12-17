@@ -1,5 +1,8 @@
 import { RefreshBluesky } from "@/components/RefreshBluesky";
 import { DashboardTable } from "@/components/DashboardTable";
+import { SleeperNote } from "@/components/SleeperActivity";
+import { PostSource } from "@/components/PostSource";
+import { getTrends, type ResolutionFlag } from "@/lib/api";
 import { HighlightCards } from "@/components/HighlightCards";
 import { MetricCard } from "@/components/MetricCard";
 import { PlayerSearch } from "@/components/PlayerSearch";
@@ -33,15 +36,17 @@ export default async function Home({ searchParams }: PageProps) {
     );
   }
 
-  const [snapshot, highlights, impactPlayers, waivers, panic, mostDiscussed, allPlayers, teams] = await Promise.all([
-    getJson<AnalysisSnapshot>(`/api/snapshots/${snapshotKey}`),
-    getJson<DashboardHighlights>(`/api/snapshots/${snapshotKey}/highlights`),
-    getJson<DashboardPlayer[]>(`/api/snapshots/${snapshotKey}/players?sort=impact&limit=10`),
-    getJson<DashboardPlayer[]>(`/api/snapshots/${snapshotKey}/players?sort=waivers&limit=8`),
-    getJson<DashboardPlayer[]>(`/api/snapshots/${snapshotKey}/players?sort=panic&limit=8`),
-    getJson<DashboardPlayer[]>(`/api/snapshots/${snapshotKey}/players?sort=most-discussed&limit=8`),
-    getJson<DashboardPlayer[]>(`/api/snapshots/${snapshotKey}/players?sort=most-discussed&limit=100`),
-    getJson<TeamSummary[]>(`/api/snapshots/${snapshotKey}/teams`)
+  const snapshot = await getJson<AnalysisSnapshot>(`/api/snapshots/${snapshotKey}`);
+  const base = `/api/snapshots/${snapshot.key}`;
+  const [highlights, impactPlayers, positive, negative, allPlayers, teams, trends, flags] = await Promise.all([
+    getJson<DashboardHighlights>(`${base}/highlights`),
+    getJson<DashboardPlayer[]>(`${base}/players?sort=impact&limit=10`),
+    getJson<DashboardPlayer[]>(`${base}/players?sort=positive`),
+    getJson<DashboardPlayer[]>(`${base}/players?sort=negative`),
+    getJson<DashboardPlayer[]>(`${base}/players?sort=most-discussed`),
+    getJson<TeamSummary[]>(`${base}/teams`),
+    getTrends(snapshot.key),
+    getJson<ResolutionFlag[]>(`${base}/flags`)
   ]);
 
   const topImpact = impactPlayers[0];
@@ -100,15 +105,35 @@ export default async function Home({ searchParams }: PageProps) {
         <MetricCard label="Processed" value={processedAt} detail={`${snapshot.commentsPerSecond.toFixed(1)} comments/sec`} />
       </section>
 
+      <div className="ranking-guide">
+        <p>Ranked by average sentiment across scored mentions. The strongest opinions appear first on each side.</p>
+        <SleeperNote trends={trends} />
+      </div>
       <section className="dashboard-grid">
-        <DashboardTable title="Discussion Impact" rows={impactPlayers} snapshotKey={snapshot.key} />
-        <DashboardTable title="Waiver / Add Buzz" rows={waivers} mode="waiver" snapshotKey={snapshot.key} />
-        <DashboardTable title="Drop / Sit / Sell Buzz" rows={panic} mode="panic" snapshotKey={snapshot.key} />
-        <DashboardTable title="Most Discussed" rows={mostDiscussed} snapshotKey={snapshot.key} />
+        <DashboardTable title="Positive Sentiment" rows={positive} mode="positive" trends={trends} snapshotKey={snapshot.key} />
+        <DashboardTable title="Negative Sentiment" rows={negative} mode="negative" trends={trends} snapshotKey={snapshot.key} />
+        <DashboardTable title="Discussion Impact" rows={impactPlayers} mode="compact" trends={trends} snapshotKey={snapshot.key} />
+        <DashboardTable title="Most Discussed" rows={allPlayers.slice(0, 8)} mode="compact" trends={trends} snapshotKey={snapshot.key} />
       </section>
 
+      {flags.length > 0 && (
+        <details className="panel flag-review">
+          <summary>Flagged for review · {flags.length} comments</summary>
+          <p>Unclear references are excluded from player scores. Explicit names elsewhere in a comment can still count.</p>
+          <div>
+            {flags.map(flag => (
+              <article key={flag.sourceId}>
+                <strong>{flag.resolutionIssue}</strong>
+                <p>{flag.body}</p>
+                <time dateTime={flag.createdAt}>{new Date(flag.createdAt).toUTCString()}</time>
+                <PostSource post={{ ...flag, postTitle: "Discussion" }} />
+              </article>
+            ))}
+          </div>
+        </details>
+      )}
       <div className="all-players-table">
-        <DashboardTable title="All Snapshot Players" rows={allPlayers} snapshotKey={snapshot.key} />
+        <DashboardTable title="All Snapshot Players" rows={allPlayers} trends={trends} snapshotKey={snapshot.key} />
       </div>
 
       <section className="panel">

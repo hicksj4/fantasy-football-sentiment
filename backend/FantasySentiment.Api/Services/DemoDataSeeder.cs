@@ -21,13 +21,16 @@ public sealed class DemoDataSeeder(
 
         var existingPlayers = await db.Players
             .Include(player => player.Aliases)
-            .ToDictionaryAsync(player => player.Name, StringComparer.OrdinalIgnoreCase, cancellationToken);
+            .ToListAsync(cancellationToken);
         var addedPlayers = 0;
         var addedAliases = 0;
 
         foreach (var seed in players)
         {
-            if (!existingPlayers.TryGetValue(seed.Name, out var player))
+            var player = existingPlayers.FirstOrDefault(p =>
+                (seed.ExternalId is not null && p.ExternalId == seed.ExternalId)
+                || (p.Position == seed.Position && p.Name.Equals(seed.Name, StringComparison.OrdinalIgnoreCase)));
+            if (player is null)
             {
                 player = new Player
                 {
@@ -38,12 +41,13 @@ public sealed class DemoDataSeeder(
                     IsActive = true
                 };
                 db.Players.Add(player);
-                existingPlayers[seed.Name] = player;
+                existingPlayers.Add(player);
                 addedPlayers++;
             }
             else
             {
-                player.Team = seed.Team;
+                player.Name = seed.Name;
+                if (player.SleeperId is null) player.Team = seed.Team;
                 player.Position = seed.Position;
                 player.ExternalId ??= seed.ExternalId;
                 player.IsActive = true;

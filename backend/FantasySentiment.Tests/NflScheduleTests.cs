@@ -12,6 +12,21 @@ public sealed class NflScheduleTests
     private static readonly DateTimeOffset Now = DateTimeOffset.Parse("2026-12-17T02:00:00Z");
 
     [Fact]
+    public async Task DefaultsToThreeHoursAndUsesScoreboardTeamsOnlyInsideTheGameWindow()
+    {
+        var options = new BlueskyOptions();
+        var schedule = Schedule(q => q == "?event=thu"
+            ? Summary("2026-12-11T01:16:08Z", "2026-12-11T04:18:53Z")
+            : Board(Game("thu")), options.PostgameMinutes);
+        var slate = await schedule.LoadAsync(Week, default);
+        var end = DateTimeOffset.Parse("2026-12-11T07:18:53Z");
+        Assert.Equal(180, slate.PostgameMinutes);
+        Assert.True(slate.TeamsAt(end).SetEquals(["GB", "WAS"]));
+        Assert.Empty(slate.TeamsAt(end.AddSeconds(1)));
+        Assert.Empty(slate.TeamsAt(end.AddHours(-7)));
+    }
+
+    [Fact]
     public async Task UsesEasternGameDateAndMostRecentStartedWeekBetweenSlates()
     {
         var days = new List<string>();
@@ -117,6 +132,11 @@ public sealed class NflScheduleTests
 
     private static object Game(string id, string state = "post", string name = "STATUS_FINAL", int number = 14) =>
         new { id, season = new { year = 2026, type = 2 }, week = new { number },
+            competitions = new[] { new { competitors = new[]
+            {
+                new { homeAway = "home", team = new { abbreviation = "GB" } },
+                new { homeAway = "away", team = new { abbreviation = "WSH" } }
+            } } },
             status = new { type = new { state, name, completed = state == "post" } } };
 
     private static object Board(params object[] events) => new { events };

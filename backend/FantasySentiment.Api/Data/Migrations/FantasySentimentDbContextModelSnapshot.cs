@@ -46,6 +46,9 @@ namespace FantasySentiment.Api.Data.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("character varying(160)");
 
+                    b.Property<int?>("PostgameMinutes")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset?>("ProcessedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -112,6 +115,9 @@ namespace FantasySentiment.Api.Data.Migrations
 
                     b.Property<int>("PostId")
                         .HasColumnType("integer");
+
+                    b.Property<string>("ResolutionIssue")
+                        .HasColumnType("text");
 
                     b.Property<string>("SourceId")
                         .IsRequired()
@@ -197,6 +203,10 @@ namespace FantasySentiment.Api.Data.Migrations
                         .HasMaxLength(8)
                         .HasColumnType("character varying(8)");
 
+                    b.Property<string>("SleeperId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.Property<string>("Team")
                         .IsRequired()
                         .HasMaxLength(8)
@@ -205,6 +215,9 @@ namespace FantasySentiment.Api.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Name");
+
+                    b.HasIndex("SleeperId")
+                        .IsUnique();
 
                     b.HasIndex("Team", "Position");
 

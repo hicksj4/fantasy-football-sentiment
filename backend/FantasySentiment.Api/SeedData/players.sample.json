@@ -464,11 +464,12 @@
     ]
   },
   {
-    "name": "Khalif Raymond",
-    "team": "DET",
+    "name": "Kalif Raymond",
+    "team": "CHI",
     "position": "WR",
     "externalId": "nfl-khalif-raymond",
     "aliases": [
+      "Kalif Raymond",
       "Khalif Raymond"
     ]
   },
@@ -608,7 +609,7 @@
   },
   {
     "name": "Rachaad White",
-    "team": "TB",
+    "team": "WAS",
     "position": "RB",
     "externalId": "nfl-rachaad-white",
     "aliases": [
@@ -888,7 +889,7 @@
   },
   {
     "name": "Jeremiyah Love",
-    "team": "WAS",
+    "team": "ARI",
     "position": "RB",
     "externalId": null,
     "aliases": [
@@ -935,6 +936,7 @@
     "externalId": null,
     "aliases": [
       "Josh Palmer",
+      "Joshua Palmer",
       "Palmer"
     ]
   },
@@ -1013,6 +1015,34 @@
       "Terry",
       "McLaurin"
     ]
+  },
+  {
+    "name": "Caleb Douglas",
+    "team": "MIA",
+    "position": "WR",
+    "externalId": null,
+    "aliases": ["Caleb Douglas"]
+  },
+  {
+    "name": "Cody White",
+    "team": "MIN",
+    "position": "WR",
+    "externalId": null,
+    "aliases": ["Cody White"]
+  },
+  {
+    "name": "Tai Felton",
+    "team": "MIN",
+    "position": "WR",
+    "externalId": null,
+    "aliases": ["Tai Felton"]
+  },
+  {
+    "name": "Jalen Tolbert",
+    "team": "MIA",
+    "position": "WR",
+    "externalId": null,
+    "aliases": ["Jalen Tolbert"]
   },
   {
     "name": "Tre Tucker",

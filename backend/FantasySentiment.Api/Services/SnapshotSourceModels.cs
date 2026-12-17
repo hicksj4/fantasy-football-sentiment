@@ -1,3 +1,5 @@
+using FantasySentiment.Api.Providers;
+
 namespace FantasySentiment.Api.Services;
 
 public sealed record SnapshotSourceData(
@@ -5,7 +7,8 @@ public sealed record SnapshotSourceData(
     string Name,
     int Season,
     int Week,
-    IReadOnlyList<SnapshotSourcePost> Posts);
+    IReadOnlyList<SnapshotSourcePost> Posts,
+    NflSlate? Slate = null);
 
 public sealed record SnapshotSourcePost(
     string SourceId,

@@ -79,6 +79,52 @@ public sealed class BlueskySnapshotSourceTests
     }
 
     [Fact]
+    public async Task DropsLinksInTextFacetsCardsSavedDataAndNestedRepliesWithoutLosingCleanChildren()
+    {
+        var card = new Dictionary<string, string> { ["$type"] = "app.bsky.embed.external" };
+        var link = new Dictionary<string, string> { ["$type"] = "app.bsky.richtext.facet#link" };
+        var root = Post("root", "Details https://example.org/a", replies: 2);
+        var source = Source(Settings(), uri => uri.AbsolutePath.EndsWith("getFeed")
+            ? Json(new { feed = new object[]
+            {
+                new { post = root },
+                new { post = Post("bare", "Look at news.example.com/a") },
+                new { post = Post("www", "www.example.org") },
+                new { post = new { uri = Prefix + "facet", record = new { text = "Read more", createdAt = Now,
+                    facets = new[] { new { features = new[] { link } } } } } },
+                new { post = new { uri = Prefix + "card", record = new { text = "Story", createdAt = Now, embed = card } } },
+                new { post = new { uri = Prefix + "quote", record = new { text = "Story", createdAt = Now,
+                    embed = new { media = card } } } }
+            } })
+            : Json(new { thread = new { post = root, replies = new[]
+            {
+                new { post = Post("link", "Watch HTTP://example.test/", "root", "root") },
+                new { post = Post("clean", "Tucker Kraft is awesome! 13.5 points #NFL", "root", "root") }
+            } } }));
+        var data = await source.LoadAsync(Slate, [
+            new SampledPost(Prefix + "saved", "Fantasy", new(Prefix + "saved", null, Now, 1, "go to t.co/123")),
+            new SampledPost(Prefix + "facet", "Fantasy", new(Prefix + "facet", null, Now, 1, "Read more"))
+        ], default);
+        var comment = Assert.Single(Assert.Single(data.Posts).Comments);
+        Assert.Equal(Prefix + "clean", comment.SourceId);
+        Assert.Null(comment.ParentSourceId);
+    }
+
+    [Fact]
+    public async Task LegacyPostsRequireLinkVerificationBeforeReuse()
+    {
+        var source = Source(Settings(), uri =>
+        {
+            if (uri.AbsolutePath.EndsWith("getFeed")) return Json(new { feed = Array.Empty<object>() });
+            Assert.EndsWith("getPosts", uri.AbsolutePath);
+            return Json(new { posts = new[] { Post("ok", "Still here"), Post("old", "https://not-eligible.com") } });
+        });
+        SampledPost Previous(string id) => new(Prefix + id, "Fantasy", new(Prefix + id, null, Now, 0, "Was saved"), true);
+        var data = await source.LoadAsync(Slate, [Previous("ok"), Previous("old")], default);
+        Assert.Equal("Still here", Assert.Single(Assert.Single(data.Posts).Comments).Body);
+    }
+
+    [Fact]
     public async Task FollowsOpaqueCursorsAndDeduplicatesAcrossPagesFeedsAndReposts()
     {
         var options = Settings();

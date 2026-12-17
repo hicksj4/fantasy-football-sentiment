@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using FantasySentiment.Api.Data;
 using FantasySentiment.Api.Domain;
+using FantasySentiment.Api.Providers;
 using Microsoft.EntityFrameworkCore;
 
 namespace FantasySentiment.Api.Services;
@@ -15,7 +16,8 @@ public sealed class SnapshotProcessingService(
     FantasyIntentClassifier intentClassifier,
     LikeWeightCalculator likeWeightCalculator,
     SentimentScoringPolicy sentimentScoringPolicy,
-    ILogger<SnapshotProcessingService> logger)
+    ILogger<SnapshotProcessingService> logger,
+    Microsoft.Extensions.Options.IOptions<Options.BlueskyOptions>? blueskyOptions = null)
 {
     public async Task<AnalysisSnapshot> ProcessAsync(
         string key,
@@ -27,7 +29,9 @@ public sealed class SnapshotProcessingService(
             .AsNoTracking()
             .FirstOrDefaultAsync(snapshot => snapshot.Key == key, cancellationToken);
 
-        if (skipIfProcessed && existing?.Status == AnalysisSnapshotStatuses.Processed)
+        if (skipIfProcessed && existing?.Status == AnalysisSnapshotStatuses.Processed
+            && (!key.StartsWith(NflWeek.Prefix, StringComparison.Ordinal)
+                || existing.PostgameMinutes == (blueskyOptions?.Value.PostgameMinutes ?? 180)))
         {
             var completeness = await CheckSnapshotCompletenessAsync(existing, cancellationToken);
             if (completeness.IsComplete)
@@ -61,6 +65,7 @@ public sealed class SnapshotProcessingService(
         await ReplaceSnapshotSourceDataAsync(snapshot.Id, cancellationToken);
 
         snapshot.Status = AnalysisSnapshotStatuses.Processing;
+        snapshot.PostgameMinutes = source.Slate?.PostgameMinutes;
         snapshot.ProcessedAt = null;
         snapshot.TotalPosts = source.Posts.Count;
         snapshot.TotalComments = source.Posts.Sum(post => post.Comments.Count);
@@ -73,7 +78,7 @@ public sealed class SnapshotProcessingService(
         await ImportSourceDataAsync(snapshot, source, cancellationToken);
 
         logger.LogInformation("Analyzing comments for snapshot {SnapshotKey}.", source.Key);
-        var mentionCount = await AnalyzeSnapshotCommentsAsync(snapshot.Id, cancellationToken);
+        var mentionCount = await AnalyzeSnapshotCommentsAsync(snapshot.Id, source.Slate, cancellationToken);
         var aggregateCount = await AggregateSnapshotAsync(snapshot.Id, cancellationToken);
 
         stopwatch.Stop();
@@ -252,11 +257,11 @@ public sealed class SnapshotProcessingService(
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    private async Task<int> AnalyzeSnapshotCommentsAsync(int snapshotId, CancellationToken cancellationToken)
+    private async Task<int> AnalyzeSnapshotCommentsAsync(int snapshotId, NflSlate? slate, CancellationToken cancellationToken)
     {
         var players = await db.Players
             .Include(player => player.Aliases)
-            .Where(player => player.IsActive)
+            .Where(player => player.IsActive && (slate != null || player.ExternalId == null || !player.ExternalId.StartsWith("sleeper:")))
             .ToListAsync(cancellationToken);
 
         var comments = await db.DiscussionComments
@@ -278,6 +283,7 @@ public sealed class SnapshotProcessingService(
         {
             var resolution = ResolveCommentTargets(
                 comment,
+                slate,
                 players,
                 commentsBySourceId,
                 resolutionByCommentId,
@@ -371,6 +377,7 @@ public sealed class SnapshotProcessingService(
 
     private CommentTargetResolution ResolveCommentTargets(
         DiscussionComment comment,
+        NflSlate? slate,
         IReadOnlyList<Player> players,
         IReadOnlyDictionary<string, DiscussionComment> commentsBySourceId,
         Dictionary<int, CommentTargetResolution> resolutionByCommentId,
@@ -394,13 +401,15 @@ public sealed class SnapshotProcessingService(
         if (!string.IsNullOrWhiteSpace(comment.ParentSourceId)
             && commentsBySourceId.TryGetValue(comment.ParentSourceId, out var parentComment))
         {
-            parentTargets = ResolveCommentTargets(
+            var parentResolution = ResolveCommentTargets(
                 parentComment,
+                slate,
                 players,
                 commentsBySourceId,
                 resolutionByCommentId,
                 processingCommentIds,
-                stats).Targets;
+                stats);
+            if (parentResolution.UnresolvedReason is null) parentTargets = parentResolution.Targets;
         }
 
         var resolution = targetResolver.Resolve(new CommentTargetResolutionRequest(
@@ -408,7 +417,9 @@ public sealed class SnapshotProcessingService(
             comment.Body,
             comment.Post.Title,
             players,
-            parentTargets));
+            parentTargets,
+            slate?.TeamsAt(comment.CreatedAt),
+            slate?.TeamNames));
 
         resolutionByCommentId[comment.Id] = resolution;
         processingCommentIds.Remove(comment.Id);
@@ -421,6 +432,10 @@ public sealed class SnapshotProcessingService(
         CommentTargetResolution resolution,
         TargetResolutionStats stats)
     {
+        if (resolution.UnresolvedReason?.Contains("ambiguous", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            comment.ResolutionIssue = resolution.UnresolvedReason + " — " + string.Join(", ", resolution.CandidateNames);
+        }
         if (resolution.Targets.Count == 0)
         {
             if (resolution.UnresolvedReason?.Contains("ambiguous", StringComparison.OrdinalIgnoreCase) == true)
@@ -574,6 +589,8 @@ public sealed class SnapshotProcessingService(
             switch (attributionMethod)
             {
                 case TargetAttributionMethods.Explicit:
+                case TargetAttributionMethods.TeamContext:
+                case TargetAttributionMethods.GameWindow:
                     ExplicitTargets++;
                     break;
                 case TargetAttributionMethods.ParentInherited:

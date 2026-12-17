@@ -1,4 +1,6 @@
 import { DashboardTable } from "@/components/DashboardTable";
+import { SleeperNote } from "@/components/SleeperActivity";
+import { getTrends } from "@/lib/api";
 import { MetricCard } from "@/components/MetricCard";
 import { SentimentEvidence } from "@/components/SentimentEvidence";
 import { getJson, type AnalysisSnapshot, type TeamDetail } from "@/lib/api";
@@ -16,6 +18,7 @@ export default async function TeamPage({ params, searchParams }: PageProps) {
     getJson<AnalysisSnapshot>(`/api/snapshots/${snapshotKey}`),
     getJson<TeamDetail>(`/api/snapshots/${snapshotKey}/teams/${team}`)
   ]);
+  const trends = await getTrends(snapshot.key);
   const leader = [...detail.players].sort((a, b) => b.mentions - a.mentions)[0];
   const impact = [...detail.players].sort((a, b) => b.impactScore - a.impactScore)[0];
 
@@ -49,7 +52,8 @@ export default async function TeamPage({ params, searchParams }: PageProps) {
         />
       </section>
 
-      <DashboardTable title={`${detail.team} Snapshot Players`} rows={detail.players} snapshotKey={snapshot.key} />
+      <SleeperNote trends={trends} />
+      <DashboardTable title={`${detail.team} Snapshot Players`} rows={detail.players} trends={trends} snapshotKey={snapshot.key} />
     </main>
   );
 }

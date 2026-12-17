@@ -80,6 +80,12 @@ builder.Services.AddScoped<SnapshotQueryService>();
 builder.Services.AddScoped<DemoDataSeeder>();
 builder.Services.AddSingleton<JsonSnapshotSource>();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHttpClient("Sleeper", client =>
+{
+    client.BaseAddress = new Uri("https://api.sleeper.app/v1/");
+    client.Timeout = TimeSpan.FromSeconds(20);
+});
+builder.Services.AddSingleton<SleeperService>();
 builder.Services.AddHttpClient<NflSchedule>(client =>
 {
     client.BaseAddress = new Uri("https://site.api.espn.com/apis/site/v2/sports/football/nfl/");
@@ -134,6 +140,21 @@ api.MapGet("/snapshots", async (
     return Results.Ok(await snapshots.GetSnapshotsAsync(cancellationToken));
 });
 
+api.MapGet("/sleeper/trends", async (SleeperService sleeper, FantasySentimentDbContext db,
+    CancellationToken cancellationToken) => Results.Ok(await sleeper.TrendsAsync(db, cancellationToken)));
+
+api.MapGet("/snapshots/{key}/flags", async (string key, SnapshotQueryService snapshots,
+    FantasySentimentDbContext db, CancellationToken cancellationToken) =>
+{
+    var snapshot = await snapshots.GetSnapshotAsync(key, cancellationToken);
+    if (snapshot is null) return Results.NotFound();
+    return Results.Ok(await db.DiscussionComments.AsNoTracking()
+        .Where(c => c.Post.SnapshotId == snapshot.Id && c.ResolutionIssue != null)
+        .OrderByDescending(c => c.CreatedAt)
+        .Select(c => new { c.SourceId, c.CreatedAt, c.Body, c.ResolutionIssue, c.Post.FeedName })
+        .ToListAsync(cancellationToken));
+});
+
 api.MapGet("/snapshots/{key}", async (
     string key,
     SnapshotQueryService snapshots,
@@ -184,18 +205,18 @@ api.MapGet("/snapshots/{key}/players", async (
         "most-discussed" or "mentions" => rows
             .OrderByDescending(row => row.Mentions)
             .ThenByDescending(row => row.ImpactScore),
-        "positive" => rows
-            .OrderByDescending(row => row.PositiveImpact)
-            .ThenByDescending(row => row.Mentions),
-        "negative" => rows
-            .OrderBy(row => row.NegativeImpact)
-            .ThenByDescending(row => row.Mentions),
+        "positive" => rows.Where(row => row.HasScoredSentiment && row.Sentiment > 0)
+            .OrderByDescending(row => row.Sentiment)
+            .ThenByDescending(row => row.ScoredMentionCount).ThenBy(row => row.Name),
+        "negative" => rows.Where(row => row.HasScoredSentiment && row.Sentiment < 0)
+            .OrderBy(row => row.Sentiment)
+            .ThenByDescending(row => row.ScoredMentionCount).ThenBy(row => row.Name),
         _ => rows
             .OrderByDescending(row => row.ImpactScore)
             .ThenByDescending(row => row.Mentions)
     };
 
-    return Results.Ok(ordered.Take(limit ?? 20));
+    return Results.Ok(limit.HasValue ? ordered.Take(limit.Value) : ordered);
 });
 
 api.MapGet("/snapshots/{key}/players/{id:int}", async (

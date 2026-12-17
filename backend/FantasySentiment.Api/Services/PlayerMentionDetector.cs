@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using System.Runtime.CompilerServices;
 using FantasySentiment.Api.Domain;
 
 namespace FantasySentiment.Api.Services;
@@ -27,67 +28,126 @@ public sealed class PlayerMentionDetector
         @"^(?:is|was|looks?|looked|has|had|will|should|can|could|needs?|throws?|throwing|played|playing|started|starting|cooked|bad|good|great|awful|solid|washed|stinks|ok(?:ay)?)\b",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
-    public IReadOnlyList<PlayerMentionMatch> DetectMentions(string text, IEnumerable<Player> players)
+    private static readonly Regex Word = new("[A-Za-z0-9]+", RegexOptions.Compiled);
+    private static readonly Regex NextName = new(@"^\s+[A-Z][a-z]{2,}\b");
+    private static readonly Regex PreviousName = new(@"\b[A-Z][a-z]{2,}\s+$");
+    private static readonly HashSet<string> NonNames = new(StringComparer.OrdinalIgnoreCase)
     {
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return [];
-        }
+        "the", "for", "and", "but", "why", "how", "what", "with", "was", "did", "his", "when",
+        "start", "sit", "drop", "add", "sell", "buy", "bench", "play", "should", "will", "can",
+        "has", "got", "just", "need", "please", "from", "that", "this", "today", "tonight",
+        "great", "bad", "good", "awesome", "looks", "out", "touchdown", "yesterday", "against"
+    };
 
-        var candidates = BuildCandidates(players);
-        var aliasesByKey = candidates
-            .GroupBy(candidate => NormalizeAlias(candidate.Alias), StringComparer.OrdinalIgnoreCase)
-            .Where(group => group.Select(candidate => candidate.Player.Id).Distinct().Count() == 1)
-            .Select(group => group.OrderByDescending(candidate => candidate.Alias.Length).First())
-            .Where(candidate => !IsUnsafeSingleWordAlias(candidate.Alias))
-            .OrderByDescending(candidate => candidate.Alias.Length)
-            .ToList();
+    // The processor passes a stable roster for the whole snapshot. Index it once,
+    // and visit only aliases starting with a word actually present in the comment.
+    private readonly ConditionalWeakTable<IEnumerable<Player>, Dictionary<string, List<AliasGroup>>> _indices = new();
+
+    public IReadOnlyList<PlayerMentionMatch> DetectMentions(string text, IEnumerable<Player> players) =>
+        Scan(text, players, null).Matches;
+
+    public MentionScan Scan(string text, IEnumerable<Player> players, IReadOnlySet<string>? gameTeams,
+        IReadOnlyDictionary<string, string>? teamNames = null)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return new([], []);
+        var index = _indices.GetValue(players, BuildIndex);
+        var hits = new List<(AliasGroup Group, Match Span)>();
+        foreach (Match token in Word.Matches(text))
+        {
+            if (!index.TryGetValue(token.Value, out var groups)) continue;
+            foreach (var group in groups)
+            {
+                var match = group.Pattern.Match(text, token.Index);
+                if (match.Success && match.Index == token.Index) hits.Add((group, match));
+            }
+        }
 
         var matches = new List<PlayerMentionMatch>();
-        var seenPlayerIds = new HashSet<int>();
-
-        foreach (var candidate in aliasesByKey)
+        var uncertain = new HashSet<string>();
+        var occupied = new List<Match>();
+        foreach (var (group, span) in hits.OrderByDescending(h => h.Span.Length))
         {
-            if (seenPlayerIds.Contains(candidate.Player.Id))
+            // Reserve full spans even on repeated names. "Tucker Kraft" must never
+            // also generate a Tre Tucker target just because the first token matches.
+            if (occupied.Any(m => span.Index < m.Index + m.Length && m.Index < span.Index + span.Length)) continue;
+            occupied.Add(span);
+            var alias = group.Alias;
+            if (IsRiskySingleWordAlias(alias) && !HasRiskyAliasEvidence(text, span)) continue;
+
+            var candidates = group.Players;
+            var single = !alias.Contains(' ');
+            var method = TargetAttributionMethods.Explicit;
+            var confidence = single && gameTeams != null ? 0.90 : 1.0;
+            Player? player = candidates.Length == 1 ? candidates[0] : null;
+            if (single && gameTeams != null && LooksLikePartOfAnotherName(text, span, candidates, teamNames))
             {
+                uncertain.Add("unrecognized full name near " + span.Value);
                 continue;
             }
-
-            var pattern = BuildAliasPattern(candidate.Alias);
-            var match = Regex.Match(text, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-            if (!match.Success)
+            if (IsUnsafeSingleWordAlias(alias)) player = null;
+            if (player is null && gameTeams != null && single && char.IsUpper(span.Value[0]))
             {
+                var teamMatches = candidates.Where(p => p.Team.Length >= 2 &&
+                    (Regex.IsMatch(text, $@"\b{Regex.Escape(p.Team)}\b")
+                    || teamNames?.TryGetValue(p.Team, out var name) == true
+                    && Regex.IsMatch(text, $@"\b{Regex.Escape(name)}\b", RegexOptions.IgnoreCase))).ToArray();
+                if (teamMatches.Length == 1)
+                {
+                    player = teamMatches[0];
+                    method = TargetAttributionMethods.TeamContext;
+                    confidence = 0.85;
+                }
+                else if (teamMatches.Length == 0 && candidates.Length == 2 && !IsUnsafeSingleWordAlias(alias)
+                    && candidates.All(p => p.Name.EndsWith(" " + alias, StringComparison.OrdinalIgnoreCase)))
+                {
+                    var playing = candidates.Where(p => gameTeams.Contains(p.Team)).ToArray();
+                    if (playing.Length == 1)
+                    {
+                        player = playing[0];
+                        method = TargetAttributionMethods.GameWindow;
+                        confidence = 0.70;
+                    }
+                }
+            }
+            if (player is null)
+            {
+                foreach (var candidate in candidates) uncertain.Add(candidate.Name);
                 continue;
             }
-
-            if (IsRiskySingleWordAlias(candidate.Alias) && !HasRiskyAliasEvidence(text, match))
-            {
-                continue;
-            }
-
-            seenPlayerIds.Add(candidate.Player.Id);
-            matches.Add(new PlayerMentionMatch(
-                candidate.Player.Id,
-                candidate.Player.Name,
-                candidate.Player.Team,
-                candidate.Player.Position,
-                candidate.Alias,
-                match.Index,
-                match.Length));
+            var hit = new PlayerMentionMatch(player.Id, player.Name, player.Team, player.Position,
+                alias, span.Index, span.Length, method, confidence);
+            matches.Add(hit);
         }
 
-        return matches
-            .OrderBy(match => match.StartIndex)
-            .ToList();
+        return new(matches.OrderByDescending(m => m.Confidence).DistinctBy(m => m.PlayerId)
+            .OrderBy(m => m.StartIndex).ToList(), uncertain.ToArray());
     }
 
-    private static List<AliasCandidate> BuildCandidates(IEnumerable<Player> players)
+    private static bool LooksLikePartOfAnotherName(string text, Match span, Player[] candidates,
+        IReadOnlyDictionary<string, string>? teamNames)
+    {
+        if (!char.IsUpper(span.Value[0])) return false;
+        var previous = PreviousName.Match(text[..span.Index]).Value.Trim();
+        var next = NextName.Match(text[(span.Index + span.Length)..]).Value.Trim();
+        return candidates.Any(p => p.Name.StartsWith(span.Value + " ", StringComparison.OrdinalIgnoreCase))
+                   && next.Length > 0 && !NonNames.Contains(next)
+            || candidates.Any(p => p.Name.EndsWith(" " + span.Value, StringComparison.OrdinalIgnoreCase))
+                   && previous.Length > 0 && !NonNames.Contains(previous)
+                   && teamNames?.Values.Contains(previous, StringComparer.OrdinalIgnoreCase) != true;
+    }
+
+    private static Dictionary<string, List<AliasGroup>> BuildIndex(IEnumerable<Player> players)
     {
         var candidates = new List<AliasCandidate>();
-        foreach (var player in players)
+        var roster = players.ToList();
+        var initials = roster.SelectMany(p => p.Aliases).Select(a => a.Alias)
+            .Where(a => !a.Contains(' ')).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var player in roster)
         {
             AddCandidate(candidates, player, player.Name);
 
+            var first = player.Name.Split(' ')[0];
+            if (initials.Contains(first)) AddCandidate(candidates, player, first);
             var lastNameMatch = LastNameRegex.Match(player.Name);
             if (lastNameMatch.Success)
             {
@@ -100,7 +160,12 @@ public sealed class PlayerMentionDetector
             }
         }
 
-        return candidates;
+        return candidates.GroupBy(c => c.Alias, StringComparer.OrdinalIgnoreCase)
+            .Where(g => g.Any(c => c.Alias.Contains(' ') || c.Player.ExternalId?.StartsWith("sleeper:") != true))
+            .Select(g => new AliasGroup(g.Key, g.Select(c => c.Player).DistinctBy(p => p.Id).ToArray(),
+                new Regex(BuildAliasPattern(g.Key), RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)))
+            .GroupBy(group => Word.Match(group.Alias).Value, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
     }
 
     private static void AddCandidate(List<AliasCandidate> candidates, Player player, string alias)
@@ -150,7 +215,10 @@ public sealed class PlayerMentionDetector
     }
 
     private sealed record AliasCandidate(Player Player, string Alias);
+    private sealed record AliasGroup(string Alias, Player[] Players, Regex Pattern);
 }
+
+public sealed record MentionScan(IReadOnlyList<PlayerMentionMatch> Matches, IReadOnlyList<string> Uncertain);
 
 public sealed record PlayerMentionMatch(
     int PlayerId,
@@ -159,4 +227,6 @@ public sealed record PlayerMentionMatch(
     string Position,
     string MatchedAlias,
     int StartIndex,
-    int Length);
+    int Length,
+    string Method = TargetAttributionMethods.Explicit,
+    double Confidence = 1.0);

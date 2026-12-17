@@ -7,6 +7,7 @@ public sealed class AnalysisSnapshot
     public required string Name { get; set; }
     public int Season { get; set; }
     public int Week { get; set; }
+    public int? PostgameMinutes { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? ProcessedAt { get; set; }
     public string Status { get; set; } = AnalysisSnapshotStatuses.Pending;

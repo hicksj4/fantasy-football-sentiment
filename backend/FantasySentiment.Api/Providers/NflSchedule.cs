@@ -26,16 +26,23 @@ public sealed record NflWeek(int Season, int SeasonType, int Number)
     }
 }
 
-public sealed record GameWindow(DateTimeOffset Kickoff, DateTimeOffset Through)
+public sealed record GameWindow(DateTimeOffset Kickoff, DateTimeOffset Through,
+    string? Home = null, string? Away = null)
 {
     public bool Contains(DateTimeOffset timestamp) => timestamp >= Kickoff && timestamp <= Through;
 }
 
-public sealed record NflSlate(NflWeek Week, IReadOnlyList<GameWindow> Games, int PostgameMinutes)
+public sealed record NflSlate(NflWeek Week, IReadOnlyList<GameWindow> Games, int PostgameMinutes,
+    IReadOnlyDictionary<string, string>? TeamNames = null)
 {
     private static readonly TimeZoneInfo Eastern = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
     public static DateOnly GameDate(DateTimeOffset time) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(time, Eastern).DateTime);
     public bool Contains(DateTimeOffset timestamp) => Games.Any(game => game.Contains(timestamp));
+
+    public IReadOnlySet<string> TeamsAt(DateTimeOffset timestamp) => Games
+        .Where(game => game.Contains(timestamp))
+        .SelectMany(game => new[] { game.Home, game.Away })
+        .OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     public string Describe(IEnumerable<DateTimeOffset> timestamps, bool partial)
     {
@@ -82,7 +89,12 @@ public sealed class NflSchedule(HttpClient http, TimeProvider clock, IOptions<Bl
             windows.AddRange(await Task.WhenAll(batch.Select(game => GetWindowAsync(game, now, token))));
         }
 
-        return new NflSlate(week, windows, options.Value.PostgameMinutes);
+        var names = board.Events!.Where(e => e.Season?.Year == week.Season && e.Week?.Number == week.Number)
+            .SelectMany(e => e.Competitions ?? []).SelectMany(c => c.Competitors ?? [])
+            .Select(c => c.Team).OfType<Team>()
+            .Where(t => !string.IsNullOrWhiteSpace(t.Code) && !string.IsNullOrWhiteSpace(t.Name))
+            .DistinctBy(t => t.Code).ToDictionary(t => t.Code!, t => t.Name!);
+        return new NflSlate(week, windows, options.Value.PostgameMinutes, names);
     }
 
     private async Task<GameWindow> GetWindowAsync(Game game, DateTimeOffset now, CancellationToken token)
@@ -97,7 +109,9 @@ public sealed class NflSchedule(HttpClient http, TimeProvider clock, IOptions<Bl
             throw new BlueskyCollectionException($"Missing play times for NFL game {game.Id}. Retry when the play log updates.");
 
         var through = final?.AddMinutes(options.Value.PostgameMinutes) ?? now;
-        return new GameWindow(kickoff.Value, through < now ? through : now);
+        string? TeamCode(string side) => game.Competitions?.FirstOrDefault()?.Competitors?
+            .FirstOrDefault(c => c.HomeAway == side)?.Team?.Code;
+        return new GameWindow(kickoff.Value, through < now ? through : now, TeamCode("home"), TeamCode("away"));
     }
 
     private static bool Started(Game game) =>
@@ -120,11 +134,17 @@ public sealed class NflSchedule(HttpClient http, TimeProvider clock, IOptions<Bl
     }
 
     private sealed record Scoreboard(List<Game>? Events);
-    private sealed record Game(string Id, Season? Season, Week? Week, Status? Status)
+    private sealed record Game(string Id, Season? Season, Week? Week, Status? Status, List<Competition>? Competitions)
     {
         public NflWeek NflWeek => new(Season!.Year, Season.Type, Week!.Number);
     }
     private sealed record Season(int Year, int Type);
+    private sealed record Competition(List<Competitor>? Competitors);
+    private sealed record Competitor(string? HomeAway, Team? Team);
+    private sealed record Team(string? Abbreviation, string? Name)
+    {
+        public string? Code => Abbreviation == "WSH" ? "WAS" : Abbreviation;
+    }
     private sealed record Week(int Number);
     private sealed record Status(GameStatus? Type);
     private sealed record GameStatus(string Name, string State, bool Completed);

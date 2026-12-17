@@ -54,7 +54,8 @@ Invoke-RestMethod -Uri "$api/players?sort=impact&limit=10"
 
 ### Which comments count
 
-- A post or reply counts if its own creation time falls between a game's opening kickoff and **two hours after the recorded end of that game**, inclusive. Live games stop at the time of collection. Overlapping windows count a post once. Pregame text, gaps between windows and later reactions are excluded, including from parent attribution.
+- A post or reply counts if its own creation time falls between a game's opening kickoff and **three hours after the recorded end of that game**, inclusive. Live games stop at the time of collection. Overlapping windows count a post once. Pregame text, gaps between windows and later reactions are excluded, including from parent attribution.
+- The collector skips posts with URLs, linked text in Bluesky facets or legacy entities, and external preview cards, including cards attached to quotes. It checks each reply separately. A clean reply can qualify even if the parent contains a link. The excluded parent's text cannot supply the target.
 - Collection uses the public ESPN NFL [scoreboard](https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard) and [play logs](https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873109). These endpoints are an external dependency. If the schedule or required play timestamps are unavailable, collection stops without widening the window. No ESPN account is needed.
 - The collector compares timestamps in UTC and groups games by kickoff date in US Eastern time. A night game's postgame period can cross midnight. Overtime, Saturday games, holidays and rescheduled games follow the play log. Any qualifying NFL game opens a window for all six feeds. This time filter does not establish that a post discusses a specific matchup or that a mentioned player was on the field.
 - The dashboard lists the game dates represented in the sample. A missing date among started games, or a failed feed or thread request, marks the result partial. A represented date can still have incomplete coverage.
@@ -81,26 +82,45 @@ The collector calls `app.bsky.feed.getFeed` with the feed URI and opaque paginat
 
 | Root environment variable | Default | Effect |
 | --- | ---: | --- |
-| `BLUESKY_POSTGAME_MINUTES` | 120 | Minutes after each recorded end of game, from 0 to 360. |
+| `BLUESKY_POSTGAME_MINUTES` | 180 | Minutes after each recorded end of game, from 0 to 360. |
 | `BLUESKY_PAGE_SIZE` | 100 | Requested items per feed page, from 1 to 100. |
 | `BLUESKY_MAX_PAGES` | 40 | Page limit per feed, from 1 to 50. Stops early after two consecutive pages entirely before the first kickoff. |
 | `BLUESKY_MAX_THREADS` | 12 | Conversation expansion limit for the entire run, from 0 to 500. Zero keeps only feed items and their embedded context. |
 | `BLUESKY_REPLY_DEPTH` | 3 | Reply depth for expanded threads, from 1 to 10. |
 
-For an existing installation, remove `BLUESKY_LOOKBACK_HOURS` from `.env` and update the page size and page limit to match the table. Restart the API and refresh the week after changing the settings. The old one-page setting may miss every game.
+For an existing installation, remove `BLUESKY_LOOKBACK_HOURS` from `.env`, set `BLUESKY_POSTGAME_MINUTES=180` and update the page size and page limit to match the table. Restart the API. Startup applies the additive `GameEvidenceAndSleeper` migration. If startup processing is enabled, the selected week is rebuilt when the saved postgame duration is missing or different. Refresh other saved weeks separately.
+
+The first refresh after upgrading rechecks older records with `app.bsky.feed.getPosts` in batches of 25 if they are missing from current feeds. This catches preview cards that older snapshots stored only as plain text. Unavailable or deleted records cannot be verified and are left out. A failed verification request stops the refresh. Subsequent refreshes can reuse screened records.
 
 Feed ordering, page limits, missing parents and thread truncation can reduce coverage. Each unique AT post URI counts once across feeds, reposts and replies. The first feed that surfaces a conversation supplies its dashboard label. A missing parent cannot supply a player attribution. The API stores the post URI, text, time, likes and available reply links.
 
 If a page or thread fails, a usable sample is labeled partial. Rate limiting or an empty collection ends the request before existing records are replaced. Check the API logs for counts and feed errors. When first collection fails, the dashboard offers a retry.
 
+## How player references are resolved
+
+1. `SleeperService` matches the local catalog to the [Sleeper player directory](https://docs.sleeper.com/#players) by position and normalized full name or full-name alias. It preserves local IDs, stores the Sleeper ID, and adds rostered quarterbacks, running backs, receivers, tight ends and kickers. The roster supplements the curated seed. Newly discovered players require a full name unless a curated alias is already shared. A directory outage leaves existing players available.
+2. `PlayerMentionDetector` indexes candidate aliases once per roster. It reserves the longest matching text spans first. In “Tucker Kraft” the word “Tucker” is already occupied, so it cannot create a second target for Tre Tucker. Two separate names such as “Tai Felton and Cody White” remain two targets. A likely unfamiliar name next to a short alias is treated as uncertain.
+3. For a shared short name, the resolver checks team abbreviations and nicknames from the weekly schedule. A single matching team gives the attribution method `TeamContext` with confidence 0.85. When there are exactly two eligible surname candidates, timing can break a tie only if one team is within its game or postgame window. This yields `GameWindow` with confidence 0.70. Common ambiguous surnames are excluded from timing alone. “Love is awesome” can resolve to Jordan Love if only Green Bay qualifies. If both Green Bay and Arizona qualify, the same text is flagged. An explicit full name takes precedence regardless of game time.
+4. The resolver keeps uncertain references out of the affected players' mentions and scores, including when an unrelated parent would otherwise supply a target. A reply cannot inherit an identification based only on timing. Independent named targets can still count. Expand **Flagged for review** to inspect the evidence and candidates. Generic posts with no player signal are skipped quietly.
+
+These confidence values express rule strength. They are not calibrated probabilities. Team assignments use the available roster and may be inaccurate for old weeks or recently traded players. Time alone cannot confirm that someone played. Ordinary language that resembles a name can still be ambiguous.
+
+## Sleeper adds and drops
+
+The dashboard, team tables and player pages show [Sleeper trending players](https://docs.sleeper.com/#trending-players) for the **last 24 hours**, even while viewing an older week. The API requests the top 100 [adds](https://api.sleeper.app/v1/players/nfl/trending/add?lookback_hours=24&limit=100) and [drops](https://api.sleeper.app/v1/players/nfl/trending/drop?lookback_hours=24&limit=100) independently. The number is Sleeper's count and the rank is within its NFL list. A dash means the player is outside that list. N/A means the feed or player mapping is unavailable. Neither case is counted as zero.
+
+Only public player metadata and trend counts come from Sleeper. The app caches the directory under `backend/FantasySentiment.Api/artifacts/sleeper/` for one day and the two trend feeds in memory for 15 minutes. The timestamp shows when the trend lists were fetched. Changes in roster activity have no effect on sentiment. The [Sleeper API terms](https://docs.sleeper.com/) describe free noncommercial use and how to inquire about commercial access.
+
 ## Reading the results
+
+**Positive Sentiment** and **Negative Sentiment** rank every player with a positive or negative average of scored mentions, strongest first. Ties use scored mention count and then player name. Check the scored count alongside the average, particularly for one-comment results. Neutral and unscored players remain in **All Snapshot Players**. The impact highlights still measure like-weighted influence.
 
 1. The snapshot processor resolves player names and aliases, then uses reply context for indirect references. It evaluates each player separately with VADER and football language rules.
 2. Target confidence must reach 0.50 and semantic confidence must reach 0.45. A mention below either threshold still counts toward discussion volume and detected fantasy actions.
 3. Sentiment averages scored mentions. Community sentiment weights each scored mention by its post’s like count. Zero or one like gives weight 1. Higher counts use `min(6, 1 + ln(likes) / 2)` by default. Like effect is the weighted average minus the ordinary average.
 4. Discussion impact sums the absolute weighted contributions. Net impact adds signed contributions. Coverage reports the fraction of mentions scored and sample confidence reflects count and total weight.
 
-News, links, promotions and analyst posts are included. Likes measure engagement and do not establish agreement. Check individual source posts before treating the scores as representative of fantasy managers.
+Link-free news, promotions and analyst posts can still qualify. Likes measure engagement and do not establish agreement. Check individual source posts before treating the scores as representative of fantasy managers.
 
 ## Offline mode and testing
 
@@ -125,7 +145,9 @@ Use `bluesky` for the newest saved NFL week, a specific week key, an offline fix
 | GET | `/api/snapshots/{key}` | Processing time and counts |
 | POST | `/api/snapshots/{key}/process` | Refreshed sample, or reuse with `?skipIfProcessed=true` |
 | GET | `/api/snapshots/{key}/highlights` | Positive and negative highlights |
-| GET | `/api/snapshots/{key}/players` | Rankings by impact, mentions, waiver activity and other sorts |
+| GET | `/api/snapshots/{key}/players` | All ranked rows unless limited. Use `sort=positive`, `negative`, `most-discussed` or `impact` |
+| GET | `/api/snapshots/{key}/flags` | Ambiguous player references, candidates, timestamps and source IDs |
+| GET | `/api/sleeper/trends` | Current add and drop counts and ranks keyed by local player ID, fetch time and list sizes |
 | GET | `/api/snapshots/{key}/players/{id}` | Player details and influential posts |
 | GET | `/api/snapshots/{key}/players/{id}/mentions` | Evidence by disposition, sort, page and page size |
 | GET | `/api/snapshots/{key}/teams` | Team summaries |

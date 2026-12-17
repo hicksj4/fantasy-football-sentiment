@@ -7,6 +7,7 @@ public sealed class DiscussionComment
     public int PostId { get; set; }
     public string? ParentSourceId { get; set; }
     public required string Body { get; set; }
+    public string? ResolutionIssue { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public int LikeCount { get; set; }
 

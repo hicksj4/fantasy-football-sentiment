@@ -1,66 +1,72 @@
 import Link from "next/link";
-import type { DashboardPlayer } from "@/lib/api";
+import type { DashboardPlayer, SleeperTrends } from "@/lib/api";
+import { TrendValue } from "@/components/SleeperActivity";
 import { SentimentEvidence } from "@/components/SentimentEvidence";
 
 type DashboardTableProps = {
   title: string;
   rows: DashboardPlayer[];
-  mode?: "default" | "waiver" | "panic";
+  mode?: "default" | "positive" | "negative" | "compact";
+  trends?: SleeperTrends | null;
   snapshotKey?: string;
 };
 
-export function DashboardTable({ title, rows, mode = "default", snapshotKey }: DashboardTableProps) {
+export function DashboardTable({ title, rows, mode = "default", snapshotKey, trends }: DashboardTableProps) {
+  const ranked = mode === "positive" || mode === "negative";
+  const compact = mode !== "default";
   return (
-    <section className="panel">
+    <section className={`panel player-table ${mode}`}>
       <div className="panel-heading">
         <h2>{title}</h2>
         <span>{rows.length} tracked</span>
       </div>
-      <div className="table-wrap">
+      <div className={`table-wrap ${ranked ? "ranking" : ""}`} tabIndex={0} role="region" aria-label={title}>
         <table>
           <thead>
             <tr>
+              {ranked && <th>#</th>}
               <th>Player</th>
-              <th>Team</th>
-              <th>Pos</th>
-              <th>Mentions</th>
-              <th>Share</th>
+              {!compact && <><th>Team</th><th>Pos</th></>}
+              {!ranked && <th>Mentions</th>}
+              {!compact && <th>Share</th>}
               <th>Sentiment</th>
-              <th>Community</th>
-              <th>Discussion Impact</th>
-              {mode === "waiver" ? <th>Add/Buy</th> : null}
-              {mode === "panic" ? <th>Drop/Sit/Sell</th> : null}
+              {!compact && <th>Community</th>}
+              {!ranked && <th>Impact</th>}
+              {trends !== undefined && <><th>Adds · 24h</th><th>Drops · 24h</th></>}
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {rows.map((row, index) => (
               <tr key={row.playerId}>
+                {ranked && <td className="rank-number">{index + 1}</td>}
                 <td>
                   <Link href={`/players/${row.playerId}${snapshotKey ? `?snapshot=${snapshotKey}` : ""}`}>{row.name}</Link>
+                  {compact && <small className="player-meta">{row.team} · {row.position}</small>}
                 </td>
-                <td>
+                {!compact && <><td>
                   <Link href={`/teams/${row.team}${snapshotKey ? `?snapshot=${snapshotKey}` : ""}`}>{row.team}</Link>
                 </td>
-                <td>{row.position}</td>
-                <td>{row.mentions}</td>
-                <td>{(row.discussionShare * 100).toFixed(1)}%</td>
+                <td>{row.position}</td></>}
+                {!ranked && <td>{row.mentions}</td>}
+                {!compact && <td>{(row.discussionShare * 100).toFixed(1)}%</td>}
                 <td>
                   <SentimentEvidence
                     value={row.sentiment}
+                    kind={ranked ? "change" : "sentiment"}
                     hasScoredSentiment={row.hasScoredSentiment}
                     scoredMentionCount={row.scoredMentionCount}
                     totalMentionCount={row.totalMentionCount || row.mentions}
                   />
                 </td>
-                <td>
+                {!compact && <td>
                   <SentimentEvidence
                     value={row.communitySentiment}
                     hasScoredSentiment={row.hasScoredSentiment}
                     scoredMentionCount={row.scoredMentionCount}
                     totalMentionCount={row.totalMentionCount || row.mentions}
                   />
-                </td>
-                <td>
+                </td>}
+                {!ranked && <td>
                   <Link
                     className="impact-rank"
                     href={`/players/${row.playerId}${snapshotKey ? `?snapshot=${snapshotKey}` : ""}`}
@@ -69,13 +75,16 @@ export function DashboardTable({ title, rows, mode = "default", snapshotKey }: D
                     <strong>#{row.discussionImpactRank || "—"}</strong>
                     <span>{row.discussionImpactPercentile.toFixed(0)}th pct</span>
                   </Link>
-                </td>
-                {mode === "waiver" ? <td>{row.addCount + row.buyCount}</td> : null}
-                {mode === "panic" ? <td>{row.dropCount + row.sitCount + row.sellCount}</td> : null}
+                </td>}
+                {trends !== undefined && <>
+                  <td><TrendValue trends={trends} playerId={row.playerId} kind="adds" /></td>
+                  <td><TrendValue trends={trends} playerId={row.playerId} kind="drops" /></td>
+                </>}
               </tr>
             ))}
           </tbody>
         </table>
+        {rows.length === 0 && <p className="no-ranking">No qualifying scores in this sample.</p>}
       </div>
     </section>
   );

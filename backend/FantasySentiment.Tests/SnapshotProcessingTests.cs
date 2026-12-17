@@ -1,6 +1,9 @@
+using System.Net;
+using System.Net.Http.Json;
 using FantasySentiment.Api.Data;
 using FantasySentiment.Api.Domain;
 using FantasySentiment.Api.Options;
+using FantasySentiment.Api.Providers;
 using FantasySentiment.Api.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
@@ -381,6 +384,112 @@ public sealed class SnapshotProcessingTests
         Assert.Equal(0, aggregate.CommunitySentimentScore);
         Assert.Equal(0, aggregate.NegativeCount);
         Assert.Equal(1, aggregate.DropCount);
+    }
+
+    [Fact]
+    public async Task MapsSleeperByIdentityCachesBothListsAndDistinguishesMissingFromZero()
+    {
+        await using var db = CreateDb();
+        using var temp = await SnapshotFixtureDirectory.CreateAsync("test", "{}");
+        var environment = new FakeEnvironment(temp.Root);
+        var handler = new SleeperHandler();
+        var service = new SleeperService(handler, environment, TimeProvider.System, NullLogger<SleeperService>.Instance);
+        var player = new Player { Name = "Jordan Love", Team = "GB", Position = "QB" };
+        db.Players.Add(player);
+        await db.SaveChangesAsync();
+        await service.SyncPlayersAsync(db, default);
+        await service.SyncPlayersAsync(db, default);
+        Assert.Equal(2, await db.Players.CountAsync());
+        Assert.Equal("123", player.SleeperId);
+        var second = await db.Players.SingleAsync(p => p.SleeperId == "234");
+        var result = await service.TrendsAsync(db, default);
+        Assert.Equal(new TrendCount(9, 2), result.Players[player.Id].Adds);
+        Assert.Equal(new TrendCount(0, 3), result.Players[second.Id].Adds);
+        Assert.Null(result.Players[player.Id].Drops);
+        Assert.Null(result.DropListSize);
+        Assert.Equal(3, result.AddListSize);
+        await service.TrendsAsync(db, default);
+        Assert.Equal(3, handler.Requests);
+    }
+
+    private sealed class SleeperHandler : HttpMessageHandler, IHttpClientFactory
+    {
+        public int Requests;
+        public HttpClient CreateClient(string name) => new(this, false) { BaseAddress = new Uri("https://example.test/v1/") };
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref Requests);
+            var path = request.RequestUri!.PathAndQuery;
+            if (path == "/v1/players/nfl/trending/drop?lookback_hours=24&limit=100")
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+            object data = path switch
+            {
+                "/v1/players/nfl" => new Dictionary<string, object>
+                {
+                    ["123"] = new { full_name = "Jordan Love", active = true, team = "GB", position = "QB" },
+                    ["234"] = new { full_name = "Jeremiyah Love", active = true, team = "ARI", position = "RB" }
+                },
+                "/v1/players/nfl/trending/add?lookback_hours=24&limit=100" =>
+                    new[] { new { player_id = "123", count = 9 }, new { player_id = "456", count = 25 },
+                        new { player_id = "234", count = 0 } },
+                _ => throw new InvalidOperationException(path)
+            };
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(data) });
+        }
+    }
+
+    [Fact]
+    public async Task GameReactionsResolveWholeNamesAndFlagUncertainSurnamesBeforeScoring()
+    {
+        await using var db = CreateDb();
+        await new DemoDataSeeder(db, new FakeEnvironment(AppContext.BaseDirectory), NullLogger<DemoDataSeeder>.Instance)
+            .SeedAsync(default);
+        var time = DateTimeOffset.Parse("2026-12-13T18:00:00Z");
+        var slate = new NflSlate(new NflWeek(2026, 2, 14),
+            [new(time, time.AddHours(6), "GB", "MIN"), new(time.AddHours(4), time.AddHours(10), "ARI", "LAR")],
+            180, new Dictionary<string, string> { ["GB"] = "Packers", ["ARI"] = "Cardinals" });
+        SnapshotSourceComment Comment(string id, string body, int hour = 1, string? parent = null) =>
+            new(id, parent, time.AddHours(hour), 2, body);
+        var source = new SnapshotSourceData(slate.Week.Key, "Game reactions", 2026, 14,
+            [new SnapshotSourcePost("thread", "Bluesky conversation", time, [
+                Comment("kraft1", "Just awful seeing Tucker Kraft go down, again."),
+                Comment("kraft2", "The Packers say Tucker Kraft has a knee injury and is questionable to return."),
+                Comment("douglas1", "lmao Jalen Tolbert just got touchdownmogged by Caleb Douglas"),
+                Comment("douglas2", "Miami Dolphins rookie wide receiver Caleb Douglas exited Sunday's Week 14 game against the Bears with a quad injury and is questionable to return. #NFL #FantasyFootball"),
+                Comment("white", "When you come out with Tai Felton and Cody White as your receivers, I'm pretty sure that's a run play."),
+                Comment("early", "Love is awesome"),
+                Comment("both", "Love is awesome", 5, "kraft1"),
+                Comment("late", "Love is awesome", 8),
+                Comment("named", "Jordan Love is awesome", 8),
+                Comment("none", "Love is awesome", 11),
+                Comment("weak-parent", "He is great.", 2, "early"),
+                Comment("unknown", "Caleb Exampleton is washed.", 1, "kraft1"),
+                Comment("team", "ARI Love is awesome", 5),
+                Comment("nickname", "Love is awesome #Packers", 8),
+                Comment("multiple", "Tucker Kraft and Tre Tucker are both good. Tucker Kraft looks great.")
+            ])], slate);
+        await CreateProcessor(db, source).ProcessAsync(source.Key, false, default);
+        var mentions = await db.PlayerMentions.Include(m => m.Player).Include(m => m.Comment).ToListAsync();
+        string[] Names(string id) => mentions.Where(m => m.Comment.SourceId == id).Select(m => m.Player.Name).Order().ToArray();
+        Assert.Equal(["Tucker Kraft"], Names("kraft1"));
+        Assert.Equal(["Tucker Kraft"], Names("kraft2"));
+        Assert.Equal(["Caleb Douglas", "Jalen Tolbert"], Names("douglas1"));
+        Assert.Equal(["Caleb Douglas"], Names("douglas2"));
+        Assert.Equal(["Cody White", "Tai Felton"], Names("white"));
+        Assert.Equal(["Tre Tucker", "Tucker Kraft"], Names("multiple"));
+        Assert.Equal(["Jordan Love"], Names("early"));
+        Assert.Equal(["Jeremiyah Love"], Names("late"));
+        Assert.Equal(["Jordan Love"], Names("named"));
+        Assert.Equal(["Jeremiyah Love"], Names("team"));
+        Assert.Equal(["Jordan Love"], Names("nickname"));
+        var timed = Assert.Single(mentions, m => m.Comment.SourceId == "early");
+        Assert.Equal(TargetAttributionMethods.GameWindow, timed.TargetAttributionMethod);
+        Assert.Equal(0.70, timed.TargetConfidence);
+        foreach (var id in new[] { "both", "none", "weak-parent", "unknown" })
+        {
+            Assert.Empty(Names(id));
+            Assert.NotNull((await db.DiscussionComments.SingleAsync(c => c.SourceId == id)).ResolutionIssue);
+        }
     }
 
     [Fact]

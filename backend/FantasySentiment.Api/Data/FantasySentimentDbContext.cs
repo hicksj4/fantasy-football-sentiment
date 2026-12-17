@@ -26,6 +26,8 @@ public sealed class FantasySentimentDbContext(DbContextOptions<FantasySentimentD
             entity.Property(player => player.Team).HasMaxLength(8);
             entity.Property(player => player.Position).HasMaxLength(8);
             entity.Property(player => player.ExternalId).HasMaxLength(80);
+            entity.Property(player => player.SleeperId).HasMaxLength(32);
+            entity.HasIndex(player => player.SleeperId).IsUnique();
             entity.HasIndex(player => player.Name);
             entity.HasIndex(player => new { player.Team, player.Position });
         });

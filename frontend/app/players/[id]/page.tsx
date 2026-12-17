@@ -1,4 +1,6 @@
 import { PostSource } from "@/components/PostSource";
+import { SleeperActivity } from "@/components/SleeperActivity";
+import { getTrends } from "@/lib/api";
 import { MetricCard } from "@/components/MetricCard";
 import { SentimentEvidence } from "@/components/SentimentEvidence";
 import {
@@ -37,6 +39,7 @@ export default async function PlayerPage({ params, searchParams }: PageProps) {
     getJson<PlayerMentionAnalysisPage>(`/api/snapshots/${snapshotKey}/players/${id}/mentions?${mentionQuery.toString()}`)
   ]);
 
+  const trends = await getTrends(snapshot.key);
   return (
     <main>
       <header className="terminal-header">
@@ -72,6 +75,7 @@ export default async function PlayerPage({ params, searchParams }: PageProps) {
         />
       </section>
 
+      <SleeperActivity trends={trends} playerId={player.playerId} />
       <section className="panel score-explanation">
         <div className="panel-heading">
           <h2>Why This Score?</h2>

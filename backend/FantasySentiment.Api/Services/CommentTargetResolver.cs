@@ -13,26 +13,28 @@ public sealed class CommentTargetResolver(
 {
     public CommentTargetResolution Resolve(CommentTargetResolutionRequest request)
     {
-        var explicitMatches = mentionDetector.DetectMentions(request.CommentBody, request.Players);
-        if (explicitMatches.Count > 0)
+        var scan = mentionDetector.Scan(request.CommentBody, request.Players, request.GameTeams, request.TeamNames);
+        if (scan.Matches.Count > 0 || scan.Uncertain.Count > 0)
         {
-            return CommentTargetResolution.Resolved(explicitMatches
-                .Select(match => ResolvedCommentTarget.FromMatch(
-                    match,
-                    TargetAttributionMethods.Explicit,
-                    1.0))
-                .ToArray());
+            // An unresolved name blocks the inherited fallback. Independent, explicit
+            // names can still be scored, while the ambiguous span goes to review.
+            return new CommentTargetResolution(scan.Matches
+                .Select(m => ResolvedCommentTarget.FromMatch(m, m.Method, m.Confidence)).ToArray(),
+                scan.Uncertain.Count > 0 ? "ambiguous player reference" : null, scan.Uncertain);
         }
 
         if (request.ParentTargets.Count == 1)
         {
             var parentTarget = request.ParentTargets[0];
+            if (parentTarget.AttributionMethod == TargetAttributionMethods.GameWindow
+                || parentTarget.Confidence < SentimentScoringPolicy.MinimumTargetConfidence)
+                return CommentTargetResolution.Unresolved("ambiguous parent context", [parentTarget.PlayerName]);
             var method = parentTarget.AttributionMethod == TargetAttributionMethods.Explicit
                 ? TargetAttributionMethods.ParentInherited
                 : TargetAttributionMethods.AncestorInherited;
             var confidence = method == TargetAttributionMethods.ParentInherited ? 0.90 : 0.80;
             return CommentTargetResolution.Resolved([
-                parentTarget.InheritForCurrentComment(method, confidence)
+                parentTarget.InheritForCurrentComment(method, Math.Min(parentTarget.Confidence, confidence))
             ]);
         }
 
@@ -85,7 +87,9 @@ public sealed record CommentTargetResolutionRequest(
     string CommentBody,
     string PostTitle,
     IReadOnlyList<Player> Players,
-    IReadOnlyList<ResolvedCommentTarget> ParentTargets);
+    IReadOnlyList<ResolvedCommentTarget> ParentTargets,
+    IReadOnlySet<string>? GameTeams = null,
+    IReadOnlyDictionary<string, string>? TeamNames = null);
 
 public sealed record CommentTargetResolution(
     IReadOnlyList<ResolvedCommentTarget> Targets,

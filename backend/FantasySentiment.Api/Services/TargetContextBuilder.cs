@@ -48,10 +48,10 @@ public sealed class TargetContextBuilder(MentionContextExtractor fallbackExtract
         var trimmedCurrent = commentBody.Trim();
         var trimmedParent = string.IsNullOrWhiteSpace(parentComment) ? null : parentComment.Trim();
         var targets = siblingTargets ?? [target];
-        var targetText = target.AttributionMethod == TargetAttributionMethods.Explicit
+        var targetText = target.Length > 0
             ? ExtractExplicitTargetText(commentBody, target, targets)
             : BuildInheritedTargetText(trimmedParent, trimmedCurrent);
-        if (target.AttributionMethod == TargetAttributionMethods.Explicit
+        if (target.Length > 0
             && IsChoiceAnswer(trimmedParent, targetText, target))
         {
             targetText = $"{trimmedParent} Selected answer: {target.PlayerName}";

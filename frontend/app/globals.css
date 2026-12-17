@@ -441,6 +441,43 @@ h2 {
   margin-bottom: 14px;
 }
 
+.ranking-guide, .sleeper-note, .no-ranking, .flag-review time {
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.ranking-guide { margin: 0 0 14px; }
+.ranking-guide p, .sleeper-note { margin: 4px 0; }
+.sleeper-note a { color: var(--cyan); font-weight: 700; }
+.sleeper-activity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.sleeper-activity p { flex-basis: 100%; }
+.trend-value, .rank-number { font-variant-numeric: tabular-nums; }
+.trend-value { font-weight: 700; }
+.trend-value.adds, .player-table.positive h2 { color: var(--green); }
+.trend-value.drops, .player-table.negative h2 { color: var(--red); }
+.trend-missing, .trend-value small, .player-meta, .rank-number { color: var(--muted); }
+.player-meta, .player-table .trend-value small { display: block; margin-top: 4px; font-weight: 500; }
+.player-table .ranking { max-height: 34rem; overflow: auto; }
+.player-table .ranking th { position: sticky; top: 0; background: var(--panel-strong); z-index: 1; }
+.dashboard-grid .player-table table { min-width: 0; }
+.dashboard-grid .player-table :is(th, td) { padding: 10px 9px; }
+.player-table :is(th, td):last-child { padding-right: 16px; }
+.player-table .rank-number { width: 2.5rem; text-align: center; }
+.flag-review { margin-bottom: 14px; padding: 14px; }
+.flag-review summary { cursor: pointer; color: var(--amber); font-weight: 700; }
+.flag-review > div { max-height: 30rem; overflow: auto; }
+.flag-review article { padding: 14px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.flag-review p { line-height: 1.45; }
+.no-ranking { padding: 0 14px; }
+
 .panel {
   overflow: hidden;
 }

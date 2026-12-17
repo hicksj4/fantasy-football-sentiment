@@ -7,6 +7,7 @@ public sealed class Player
     public required string Team { get; set; }
     public required string Position { get; set; }
     public string? ExternalId { get; set; }
+    public string? SleeperId { get; set; }
     public bool IsActive { get; set; } = true;
 
     public List<PlayerAlias> Aliases { get; set; } = [];

@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using FantasySentiment.Api.Data;
 using FantasySentiment.Api.Options;
 using FantasySentiment.Api.Services;
@@ -9,7 +11,7 @@ using Microsoft.Extensions.Options;
 namespace FantasySentiment.Api.Providers;
 
 public sealed class SnapshotSource(BlueskySnapshotSource bluesky, NflSchedule schedule,
-    FantasySentimentDbContext db, JsonSnapshotSource fixtures) : ISnapshotSource
+    FantasySentimentDbContext db, JsonSnapshotSource fixtures, SleeperService sleeper) : ISnapshotSource
 {
     public async Task<string> ResolveKeyAsync(string key, CancellationToken cancellationToken) =>
         key == BlueskySnapshotSource.Key ? (await schedule.LatestAsync(cancellationToken)).Key : key;
@@ -26,13 +28,16 @@ public sealed class SnapshotSource(BlueskySnapshotSource bluesky, NflSchedule sc
         var saved = await db.DiscussionComments.AsNoTracking()
             .Where(c => c.Post.Snapshot!.Key == key)
             .Select(c => new SampledPost(c.Post.SourceId, c.Post.FeedName,
-                new SnapshotSourceComment(c.SourceId, c.ParentSourceId, c.CreatedAt, c.LikeCount, c.Body)))
+                new SnapshotSourceComment(c.SourceId, c.ParentSourceId, c.CreatedAt, c.LikeCount, c.Body),
+                c.Post.Snapshot!.PostgameMinutes == null))
             .ToListAsync(cancellationToken);
-        return await bluesky.LoadAsync(slate, saved, cancellationToken);
+        var result = await bluesky.LoadAsync(slate, saved, cancellationToken);
+        await sleeper.SyncPlayersAsync(db, cancellationToken);
+        return result;
     }
 }
 
-public sealed record SampledPost(string Root, string Feed, SnapshotSourceComment Comment);
+public sealed record SampledPost(string Root, string Feed, SnapshotSourceComment Comment, bool VerifyLinks = false);
 
 public sealed class BlueskyCollectionException(string message) : Exception(message);
 
@@ -43,6 +48,9 @@ public sealed class BlueskySnapshotSource(
 {
     public const string Key = "bluesky";
     private readonly BlueskyOptions _options = options.Value;
+    private static readonly Regex Url = new(
+        @"(?:\b[a-z][a-z0-9+.-]*://|\bwww\.|(?:^|[\s(<\[“])(?:[a-z0-9-]+\.)+(?:com|org|net|io|gg|co|app|me|tv|ly|dev|link|us|uk|xyz|sports|news|info|social|football|bet|to)\b)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
 
     public async Task<SnapshotSourceData> LoadAsync(NflSlate slate, IReadOnlyList<SampledPost> saved,
         CancellationToken cancellationToken)
@@ -50,6 +58,7 @@ public sealed class BlueskySnapshotSource(
         var posts = new Dictionary<string, SampledPost>(StringComparer.Ordinal);
         var roots = new Dictionary<string, (string Feed, DateOnly Day)>(StringComparer.Ordinal);
         var earlierRoots = new Dictionary<string, string>(StringComparer.Ordinal);
+        var excluded = new HashSet<string>(StringComparer.Ordinal);
         var firstKickoff = slate.Games.Min(game => game.Kickoff);
         var failed = 0;
         foreach (var (name, uri) in _options.Feeds)
@@ -79,7 +88,8 @@ public sealed class BlueskySnapshotSource(
                     Add(item.Reply?.Root, name);
                     Add(item.Reply?.Parent, name);
                     if (item.Post is not { Record: { } record } post || !ValidPostUri(RootUri(post))) continue;
-                    if (included && (post.ReplyCount > 0 || record.Reply is not null))
+                    // A linked root is excluded as evidence, but can have clean, eligible replies.
+                    if (included && record.Reply is not null || post.ReplyCount > 0 && slate.Contains(record.CreatedAt))
                     {
                         var game = slate.Games.First(g => g.Contains(record.CreatedAt));
                         roots.TryAdd(RootUri(post), (name, NflSlate.GameDate(game.Kickoff)));
@@ -120,6 +130,21 @@ public sealed class BlueskySnapshotSource(
             Visit(result.Thread, name);
         }
 
+        // Older snapshots stored only text. Verify hidden link facets and preview cards
+        // once for legacy records the fresh feeds no longer return.
+        foreach (var chunk in saved.Where(s => s.VerifyLinks && slate.Contains(s.Comment.CreatedAt)
+                     && !Url.IsMatch(s.Comment.Body) && !posts.ContainsKey(s.Comment.SourceId)
+                     && !excluded.Contains(s.Comment.SourceId)).Chunk(25))
+        {
+            var feeds = chunk.ToDictionary(s => s.Comment.SourceId, s => s.Feed);
+            var query = string.Join("&", feeds.Keys.Select(id => "uris=" + Uri.EscapeDataString(id)));
+            var result = await ReadAsync<PostList>("app.bsky.feed.getPosts?" + query, "saved posts", cancellationToken);
+            if (result?.Posts is null)
+                throw new BlueskyCollectionException("Could not verify links on the previous sample. Retry the refresh.");
+            foreach (var post in result.Posts)
+                if (post.Uri is not null && feeds.TryGetValue(post.Uri, out var feed)) Add(post, feed);
+        }
+
         if (posts.Count == 0)
         {
             throw new BlueskyCollectionException(
@@ -130,7 +155,9 @@ public sealed class BlueskySnapshotSource(
         var collected = posts.Count;
         foreach (var item in saved)
         {
-            if (slate.Contains(item.Comment.CreatedAt)) posts.TryAdd(item.Comment.SourceId, item);
+            if (!item.VerifyLinks && slate.Contains(item.Comment.CreatedAt)
+                && !excluded.Contains(item.Comment.SourceId) && !Url.IsMatch(item.Comment.Body))
+                posts.TryAdd(item.Comment.SourceId, item);
         }
 
         var threads = posts.Values.GroupBy(item => item.Root, StringComparer.Ordinal)
@@ -156,7 +183,7 @@ public sealed class BlueskySnapshotSource(
             "Bluesky sample: {Posts} unique posts ({Collected} fetched), {Replies} replies, {Threads} conversations, {Failures} unavailable requests.",
             posts.Count, collected, replies, threads.Count, failed);
         var label = slate.Describe(posts.Values.Select(item => item.Comment.CreatedAt), failed > 0);
-        return new SnapshotSourceData(slate.Week.Key, label, slate.Week.Season, slate.Week.Number, threads);
+        return new SnapshotSourceData(slate.Week.Key, label, slate.Week.Season, slate.Week.Number, threads, slate);
 
         bool Add(PostView? post, string feed)
         {
@@ -167,6 +194,15 @@ public sealed class BlueskySnapshotSource(
                 return false;
             }
 
+            if (Url.IsMatch(record.Text) || record.Embed?.HasLink == true
+                || record.Facets?.Any(f => f.Features?.Any(x => x.Type == "app.bsky.richtext.facet#link") == true) == true
+                || record.Entities?.Any(e => e.Type == "link") == true)
+            {
+                excluded.Add(post.Uri!);
+                posts.Remove(post.Uri!);
+                return false;
+            }
+            if (excluded.Contains(post.Uri!)) return false;
             var comment = new SnapshotSourceComment(post.Uri!, record.Reply?.Parent?.Uri,
                 record.CreatedAt.ToUniversalTime(), Math.Max(0, post.LikeCount), record.Text.Trim());
             posts.TryAdd(post.Uri!, new SampledPost(RootUri(post), feed, comment));
@@ -211,7 +247,16 @@ public sealed class BlueskySnapshotSource(
     private sealed record ThreadResponse(ThreadView? Thread);
     private sealed record ThreadView(PostView? Post, List<ThreadView>? Replies);
     private sealed record PostView(string? Uri, PostRecord? Record, int LikeCount, int ReplyCount);
-    private sealed record PostRecord(string? Text, DateTimeOffset CreatedAt, ReplyRef? Reply);
+    private sealed record PostList(List<PostView>? Posts);
+    private sealed record PostRecord(string? Text, DateTimeOffset CreatedAt, ReplyRef? Reply,
+        List<Facet>? Facets, Embed? Embed, List<Entity>? Entities);
+    private sealed record Entity(string? Type);
+    private sealed record Facet(List<Feature>? Features);
+    private sealed record Feature([property: JsonPropertyName("$type")] string? Type);
+    private sealed record Embed([property: JsonPropertyName("$type")] string? Type, Embed? Media)
+    {
+        public bool HasLink => Type == "app.bsky.embed.external" || Media?.HasLink == true;
+    }
     private sealed record ReplyRef(Reference? Root, Reference? Parent);
     private sealed record Reference(string? Uri);
 }
