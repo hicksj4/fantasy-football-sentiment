@@ -32,7 +32,7 @@ export function RefreshBluesky() {
   return (
     <div className="bluesky-refresh">
       <button type="button" onClick={refresh} disabled={pending}>
-        {pending ? "Collecting posts and replies…" : "Refresh Bluesky sample"}
+        {pending ? "Collecting game reactions…" : "Refresh latest NFL week"}
       </button>
       {error && <p role="alert">{error}</p>}
     </div>

@@ -1,4 +1,5 @@
 using FantasySentiment.Api.Domain;
+using FantasySentiment.Api.Providers;
 using Microsoft.EntityFrameworkCore;
 
 namespace FantasySentiment.Api.Data;
@@ -10,6 +11,9 @@ public sealed class FantasySentimentDbContext(DbContextOptions<FantasySentimentD
     public DbSet<DiscussionThread> DiscussionThreads => Set<DiscussionThread>();
     public DbSet<DiscussionComment> DiscussionComments => Set<DiscussionComment>();
     public DbSet<PlayerMention> PlayerMentions => Set<PlayerMention>();
+    // Exclude the old rolling sample from analytics while retaining its records.
+    public IQueryable<PlayerMention> AnalyticsMentions => PlayerMentions
+        .Where(m => m.Snapshot == null || m.Snapshot.Key != BlueskySnapshotSource.Key);
     public DbSet<PlayerSnapshot> PlayerSnapshots => Set<PlayerSnapshot>();
     public DbSet<AnalysisSnapshot> AnalysisSnapshots => Set<AnalysisSnapshot>();
     public DbSet<SnapshotPlayerAggregate> SnapshotPlayerAggregates => Set<SnapshotPlayerAggregate>();

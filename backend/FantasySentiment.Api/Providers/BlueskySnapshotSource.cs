@@ -1,19 +1,38 @@
-using System.Globalization;
 using System.Net;
 using System.Text.Json;
+using FantasySentiment.Api.Data;
 using FantasySentiment.Api.Options;
 using FantasySentiment.Api.Services;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace FantasySentiment.Api.Providers;
 
-public sealed class SnapshotSource(BlueskySnapshotSource bluesky, JsonSnapshotSource fixtures) : ISnapshotSource
+public sealed class SnapshotSource(BlueskySnapshotSource bluesky, NflSchedule schedule,
+    FantasySentimentDbContext db, JsonSnapshotSource fixtures) : ISnapshotSource
 {
-    public Task<SnapshotSourceData> LoadAsync(string key, CancellationToken cancellationToken) =>
-        key == BlueskySnapshotSource.Key
-            ? bluesky.LoadAsync(cancellationToken)
-            : fixtures.LoadAsync(key, cancellationToken);
+    public async Task<string> ResolveKeyAsync(string key, CancellationToken cancellationToken) =>
+        key == BlueskySnapshotSource.Key ? (await schedule.LatestAsync(cancellationToken)).Key : key;
+
+    public async Task<SnapshotSourceData> LoadAsync(string key, CancellationToken cancellationToken)
+    {
+        key = await ResolveKeyAsync(key, cancellationToken);
+        if (!key.StartsWith(NflWeek.Prefix, StringComparison.Ordinal))
+            return await fixtures.LoadAsync(key, cancellationToken);
+
+        var slate = await schedule.LoadAsync(NflWeek.Parse(key), cancellationToken);
+        // The feeds can age out Thursday's posts before Sunday. Recheck previously
+        // sampled text against the current play times and grace period on each refresh.
+        var saved = await db.DiscussionComments.AsNoTracking()
+            .Where(c => c.Post.Snapshot!.Key == key)
+            .Select(c => new SampledPost(c.Post.SourceId, c.Post.FeedName,
+                new SnapshotSourceComment(c.SourceId, c.ParentSourceId, c.CreatedAt, c.LikeCount, c.Body)))
+            .ToListAsync(cancellationToken);
+        return await bluesky.LoadAsync(slate, saved, cancellationToken);
+    }
 }
+
+public sealed record SampledPost(string Root, string Feed, SnapshotSourceComment Comment);
 
 public sealed class BlueskyCollectionException(string message) : Exception(message);
 
@@ -25,16 +44,18 @@ public sealed class BlueskySnapshotSource(
     public const string Key = "bluesky";
     private readonly BlueskyOptions _options = options.Value;
 
-    public async Task<SnapshotSourceData> LoadAsync(CancellationToken cancellationToken)
+    public async Task<SnapshotSourceData> LoadAsync(NflSlate slate, IReadOnlyList<SampledPost> saved,
+        CancellationToken cancellationToken)
     {
-        var now = DateTimeOffset.UtcNow;
-        var cutoff = now.AddHours(-_options.LookbackHours);
-        var posts = new Dictionary<string, Entry>(StringComparer.Ordinal);
-        var roots = new Dictionary<string, string>(StringComparer.Ordinal);
+        var posts = new Dictionary<string, SampledPost>(StringComparer.Ordinal);
+        var roots = new Dictionary<string, (string Feed, DateOnly Day)>(StringComparer.Ordinal);
+        var earlierRoots = new Dictionary<string, string>(StringComparer.Ordinal);
+        var firstKickoff = slate.Games.Min(game => game.Kickoff);
         var failed = 0;
         foreach (var (name, uri) in _options.Feeds)
         {
             var cursors = new HashSet<string>(StringComparer.Ordinal);
+            var olderPages = 0;
             string? cursor = null;
             for (var page = 0; page < _options.MaxPagesPerFeed; page++)
             {
@@ -53,28 +74,39 @@ public sealed class BlueskySnapshotSource(
 
                 foreach (var item in result.Feed)
                 {
-                    if (!Add(item.Post, name)) continue;
-
-                    // A feed can show a reply without showing its parent as a separate item.
+                    // Filter each timestamp independently, even if a different item surfaced it.
+                    var included = Add(item.Post, name);
                     Add(item.Reply?.Root, name);
                     Add(item.Reply?.Parent, name);
-                    if (item.Post!.ReplyCount > 0 || item.Post.Record?.Reply is not null)
+                    if (item.Post is not { Record: { } record } post || !ValidPostUri(RootUri(post))) continue;
+                    if (included && (post.ReplyCount > 0 || record.Reply is not null))
                     {
-                        roots.TryAdd(RootUri(item.Post), name);
+                        var game = slate.Games.First(g => g.Contains(record.CreatedAt));
+                        roots.TryAdd(RootUri(post), (name, NflSlate.GameDate(game.Kickoff)));
+                    }
+                    else if (post.ReplyCount > 0 && slate.Games.Any(game => record.CreatedAt < game.Kickoff))
+                    {
+                        // A pregame thread can contain eligible replies. Give known game posts priority.
+                        earlierRoots.TryAdd(RootUri(post), name);
                     }
                 }
 
                 cursor = result.Cursor;
-                if (string.IsNullOrEmpty(cursor) || !cursors.Add(cursor)) break;
+                if (result.Feed.Count == 0 || string.IsNullOrEmpty(cursor) || !cursors.Add(cursor)) break;
+                // Allow an out-of-order page on ranked feeds before stopping at older history.
+                olderPages = result.Feed.All(item => item.Post?.Record?.CreatedAt < firstKickoff)
+                    ? olderPages + 1 : 0;
+                if (olderPages == 2) break;
             }
         }
 
-        // Share the reply budget across feeds so the first busy feed cannot consume every slot.
+        // Share the reply budget across both feeds and game days.
         var candidates = roots.GroupBy(root => root.Value)
             .SelectMany(feed => feed.Select((root, index) => (root, index)))
             .OrderBy(item => item.index)
-            .Take(_options.MaxThreads)
-            .Select(item => item.root);
+            .Select(item => (item.root.Key, item.root.Value.Feed))
+            .Concat(earlierRoots.Where(pair => !roots.ContainsKey(pair.Key)).Select(pair => (pair.Key, pair.Value)))
+            .Take(_options.MaxThreads);
         foreach (var (root, name) in candidates)
         {
             var path = $"app.bsky.feed.getPostThread?uri={Uri.EscapeDataString(root)}&depth={_options.ReplyDepth}&parentHeight=0";
@@ -91,21 +123,27 @@ public sealed class BlueskySnapshotSource(
         if (posts.Count == 0)
         {
             throw new BlueskyCollectionException(
-                "No public Bluesky text was available in the requested window. Check the feeds and lookback, then retry.");
+                $"No new feed sample was available during games or within {slate.PostgameMinutes} minutes after " +
+                $"{slate.Week.Label} games. The feeds may no longer reach those dates. Saved data was kept.");
         }
 
-        var threads = posts.Values.GroupBy(item => RootUri(item.Post), StringComparer.Ordinal)
+        var collected = posts.Count;
+        foreach (var item in saved)
+        {
+            if (slate.Contains(item.Comment.CreatedAt)) posts.TryAdd(item.Comment.SourceId, item);
+        }
+
+        var threads = posts.Values.GroupBy(item => item.Root, StringComparer.Ordinal)
             .Select(group =>
             {
-                var ids = group.Select(item => item.Post.Uri!).ToHashSet(StringComparer.Ordinal);
+                var ids = group.Select(item => item.Comment.SourceId).ToHashSet(StringComparer.Ordinal);
                 var comments = group.Select(item =>
                 {
-                    var post = item.Post;
-                    var parent = post.Record!.Reply?.Parent?.Uri;
+                    var comment = item.Comment;
+                    var parent = comment.ParentSourceId;
                     // Missing, blocked or out-of-window parents cannot support attribution.
-                    return new SnapshotSourceComment(post.Uri!,
-                        parent is not null && parent != post.Uri && ids.Contains(parent) ? parent : null,
-                        post.Record.CreatedAt.ToUniversalTime(), Math.Max(0, post.LikeCount), post.Record.Text!.Trim());
+                    return parent is not null && parent != comment.SourceId && ids.Contains(parent)
+                        ? comment : comment with { ParentSourceId = null };
                 }).OrderBy(item => item.CreatedAt).ToList();
 
                 // Bluesky posts have no title. The root text is already a scored comment.
@@ -113,24 +151,25 @@ public sealed class BlueskySnapshotSource(
                     comments, group.First().Feed);
             }).ToList();
 
-        var replies = posts.Values.Count(item => item.Post.Record!.Reply is not null);
+        var replies = posts.Values.Count(item => item.Root != item.Comment.SourceId);
         logger.LogInformation(
-            "Bluesky sample: {Posts} unique posts including {Replies} replies, {Threads} conversations, {Failures} unavailable requests.",
-            posts.Count, replies, threads.Count, failed);
-        var nameSuffix = failed > 0 ? " (partial)" : "";
-        return new SnapshotSourceData(Key, $"Bluesky · last {_options.LookbackHours} hours{nameSuffix}",
-            ISOWeek.GetYear(now.UtcDateTime), ISOWeek.GetWeekOfYear(now.UtcDateTime), threads);
+            "Bluesky sample: {Posts} unique posts ({Collected} fetched), {Replies} replies, {Threads} conversations, {Failures} unavailable requests.",
+            posts.Count, collected, replies, threads.Count, failed);
+        var label = slate.Describe(posts.Values.Select(item => item.Comment.CreatedAt), failed > 0);
+        return new SnapshotSourceData(slate.Week.Key, label, slate.Week.Season, slate.Week.Number, threads);
 
         bool Add(PostView? post, string feed)
         {
             if (post?.Record is not { } record || string.IsNullOrWhiteSpace(record.Text)
-                || record.CreatedAt < cutoff || record.CreatedAt > now || !ValidPostUri(post.Uri)
+                || !slate.Contains(record.CreatedAt) || !ValidPostUri(post.Uri)
                 || !ValidPostUri(RootUri(post)))
             {
                 return false;
             }
 
-            posts.TryAdd(post.Uri!, new Entry(post, feed));
+            var comment = new SnapshotSourceComment(post.Uri!, record.Reply?.Parent?.Uri,
+                record.CreatedAt.ToUniversalTime(), Math.Max(0, post.LikeCount), record.Text.Trim());
+            posts.TryAdd(post.Uri!, new SampledPost(RootUri(post), feed, comment));
             return true;
         }
 
@@ -166,7 +205,6 @@ public sealed class BlueskySnapshotSource(
 
     private static string RootUri(PostView post) => post.Record?.Reply?.Root?.Uri ?? post.Uri!;
 
-    private sealed record Entry(PostView Post, string Feed);
     private sealed record FeedPage(List<FeedItem>? Feed, string? Cursor);
     private sealed record FeedItem(PostView? Post, ReplyContext? Reply);
     private sealed record ReplyContext(PostView? Root, PostView? Parent);

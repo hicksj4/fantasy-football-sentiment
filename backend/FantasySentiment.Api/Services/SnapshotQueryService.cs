@@ -2,6 +2,7 @@ using FantasySentiment.Api.Data;
 using FantasySentiment.Api.Domain;
 using FantasySentiment.Api.Dtos;
 using FantasySentiment.Api.Options;
+using FantasySentiment.Api.Providers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -21,6 +22,7 @@ public sealed class SnapshotQueryService(
     {
         var snapshots = await db.AnalysisSnapshots
             .AsNoTracking()
+            .Where(snapshot => snapshot.Key != BlueskySnapshotSource.Key)
             .OrderByDescending(snapshot => snapshot.Season)
             .ThenByDescending(snapshot => snapshot.Week)
             .ToListAsync(cancellationToken);
@@ -282,15 +284,26 @@ public sealed class SnapshotQueryService(
         string key,
         CancellationToken cancellationToken)
     {
-        var query = db.AnalysisSnapshots.AsNoTracking();
-
-        if (key.Equals("latest", StringComparison.OrdinalIgnoreCase))
+        // The old rolling sample stays in storage, but "bluesky" now resolves only to a game week.
+        var query = db.AnalysisSnapshots.AsNoTracking().Where(s => s.Key != BlueskySnapshotSource.Key);
+        var latest = key.Equals("latest", StringComparison.OrdinalIgnoreCase);
+        var requested = latest ? _snapshotProcessingOptions.DefaultSnapshotKey : key;
+        if (requested == BlueskySnapshotSource.Key)
         {
-            if (!string.IsNullOrWhiteSpace(_snapshotProcessingOptions.DefaultSnapshotKey))
+            var week = await query
+                .Where(s => s.Key.StartsWith(NflWeek.Prefix) && s.Status == AnalysisSnapshotStatuses.Processed)
+                .OrderByDescending(s => s.Key)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (!latest || week is not null) return week;
+        }
+
+        if (latest)
+        {
+            if (requested != BlueskySnapshotSource.Key && !string.IsNullOrWhiteSpace(requested))
             {
                 var configuredDefault = await query.FirstOrDefaultAsync(
                     snapshot =>
-                        snapshot.Key == _snapshotProcessingOptions.DefaultSnapshotKey
+                        snapshot.Key == requested
                         && snapshot.Status == AnalysisSnapshotStatuses.Processed,
                     cancellationToken);
 

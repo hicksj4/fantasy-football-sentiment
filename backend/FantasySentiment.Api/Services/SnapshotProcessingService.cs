@@ -22,6 +22,7 @@ public sealed class SnapshotProcessingService(
         bool skipIfProcessed,
         CancellationToken cancellationToken)
     {
+        key = await snapshotSource.ResolveKeyAsync(key, cancellationToken);
         var existing = await db.AnalysisSnapshots
             .AsNoTracking()
             .FirstOrDefaultAsync(snapshot => snapshot.Key == key, cancellationToken);
@@ -52,6 +53,10 @@ public sealed class SnapshotProcessingService(
             source.Posts.Count,
             source.Posts.Sum(post => post.Comments.Count));
 
+        // Preserve the last successful sample if a refresh fails during scoring.
+        await using var transaction = db.Database.IsRelational()
+            ? await db.Database.BeginTransactionAsync(cancellationToken)
+            : null;
         var snapshot = await UpsertSnapshotShellAsync(source, cancellationToken);
         await ReplaceSnapshotSourceDataAsync(snapshot.Id, cancellationToken);
 
@@ -81,6 +86,7 @@ public sealed class SnapshotProcessingService(
             ? 0
             : Math.Round(snapshot.TotalComments / Math.Max(stopwatch.Elapsed.TotalSeconds, 0.001), 1);
         await db.SaveChangesAsync(cancellationToken);
+        if (transaction is not null) await transaction.CommitAsync(cancellationToken);
 
         var topPositive = await db.SnapshotPlayerAggregates
             .AsNoTracking()

@@ -23,5 +23,6 @@ public sealed record SnapshotSourceComment(
 
 public interface ISnapshotSource
 {
+    Task<string> ResolveKeyAsync(string key, CancellationToken cancellationToken) => Task.FromResult(key);
     Task<SnapshotSourceData> LoadAsync(string key, CancellationToken cancellationToken);
 }

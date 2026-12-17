@@ -180,6 +180,33 @@ public sealed class SnapshotProcessingTests
     }
 
     [Fact]
+    public async Task BlueskyReadsUseLatestGameWeekAndKeepOldRollingSampleOutOfResults()
+    {
+        await using var db = CreateDb();
+        var query = CreateQuery(db, defaultSnapshotKey: "bluesky");
+        AnalysisSnapshot Sample(string key, int week) => new()
+        {
+            Key = key, Name = key, Season = 2026, Week = week,
+            Status = AnalysisSnapshotStatuses.Processed
+        };
+        var rolling = Sample("bluesky", 51);
+        db.AnalysisSnapshots.Add(rolling);
+        db.PlayerMentions.Add(new PlayerMention { Snapshot = rolling, SentimentCategory = "Neutral", Intent = "None" });
+        await db.SaveChangesAsync();
+        Assert.Empty(await db.AnalyticsMentions.ToListAsync());
+        Assert.Single(await db.PlayerMentions.ToListAsync());
+        Assert.Null(await query.GetSnapshotAsync("latest", default));
+        Assert.Null(await query.GetSnapshotAsync("bluesky", default));
+        db.AnalysisSnapshots.AddRange(Sample("bluesky-nfl-2026-2-14", 14), Sample("bluesky-nfl-2026-2-09", 9));
+        await db.SaveChangesAsync();
+        Assert.Equal(14, (await query.GetSnapshotAsync("bluesky", default))?.Week);
+        Assert.Equal(14, (await query.GetSnapshotAsync("latest", default))?.Week);
+        Assert.Equal(9, (await query.GetSnapshotAsync("bluesky-nfl-2026-2-09", default))?.Week);
+        Assert.Equal(2, (await query.GetSnapshotsAsync(default)).Count);
+        Assert.Equal(3, await db.AnalysisSnapshots.CountAsync());
+    }
+
+    [Fact]
     public async Task SnapshotQuery_LatestPrefersConfiguredDefaultSnapshot()
     {
         await using var db = CreateDb();

@@ -40,11 +40,11 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [the dashboard](http://localhost:3000) or [the API health endpoint](http://localhost:5044/api/health). On first development startup the API migrates the database, seeds players and aliases, then collects the configured sample. Startup waits for this work. Subsequent launches reuse a complete snapshot.
+Open [the dashboard](http://localhost:3000) or [the API health endpoint](http://localhost:5044/api/health). On first development startup the API migrates the database, seeds players and aliases, then collects the configured sample. Startup waits for this work. Subsequent launches reuse a complete snapshot for the selected week.
 
 ## Collect and inspect a sample
 
-Select **Refresh Bluesky sample** on the dashboard, or use the same endpoint from PowerShell.
+Select **Refresh latest NFL week** on the dashboard, or use the same endpoint from PowerShell.
 
 ```powershell
 $api = "http://localhost:5044/api/snapshots/bluesky"
@@ -52,7 +52,26 @@ Invoke-RestMethod -Method Post -Uri "$api/process"
 Invoke-RestMethod -Uri "$api/players?sort=impact&limit=10"
 ```
 
-Each successful refresh **replaces** the current `bluesky` snapshot. Collection runs on demand. A feed provides a limited sample of recent discussion, so refreshing does not build a continuous archive. The dashboard reports the processing timestamp in UTC. Season and week fields for live samples use the ISO calendar.
+### Which comments count
+
+- A post or reply counts if its own creation time falls between a game's opening kickoff and **two hours after the recorded end of that game**, inclusive. Live games stop at the time of collection. Overlapping windows count a post once. Pregame text, gaps between windows and later reactions are excluded, including from parent attribution.
+- Collection uses the public ESPN NFL [scoreboard](https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard) and [play logs](https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873109). These endpoints are an external dependency. If the schedule or required play timestamps are unavailable, collection stops without widening the window. No ESPN account is needed.
+- The collector compares timestamps in UTC and groups games by kickoff date in US Eastern time. A night game's postgame period can cross midnight. Overtime, Saturday games, holidays and rescheduled games follow the play log. Any qualifying NFL game opens a window for all six feeds. This time filter does not establish that a post discusses a specific matchup or that a mentioned player was on the field.
+- The dashboard lists the game dates represented in the sample. A missing date among started games, or a failed feed or thread request, marks the result partial. A represented date can still have incomplete coverage.
+
+### Collecting a week
+
+On refresh, `bluesky` looks for the most recent started regular-season or postseason game today or in the preceding 14 days. It collects that NFL week, even if the next week's schedule is already displayed. For example, [2026 Week 14](https://www.nfl.com/schedules/2026/by-week/week-14) had games on December 10, 13 and 14. A Wednesday refresh still targets Week 14 until Week 15 starts.
+
+**Refresh during or shortly after each game day.** The app runs on demand and optionally at startup. It does not poll in the background. A successful refresh rechecks previously sampled posts from that week, adds newly available ones, uses fresh like counts when available and rebuilds the rankings. Each week has its own snapshot. The former rolling sample stays in the database and is excluded from game-week reads.
+
+To request a specific week, use `bluesky-nfl-{season}-{type}-{two-digit week}`. ESPN uses type `2` for the regular season and `3` for the postseason. Older posts may already have disappeared from feeds.
+
+```powershell
+$week = "bluesky-nfl-2026-2-14"
+Invoke-RestMethod -Method Post -Uri "http://localhost:5044/api/snapshots/$week/process"
+Start-Process "http://localhost:3000/?snapshot=$week"
+```
 
 ### Public feeds
 
@@ -62,13 +81,15 @@ The collector calls `app.bsky.feed.getFeed` with the feed URI and opaque paginat
 
 | Root environment variable | Default | Effect |
 | --- | ---: | --- |
-| `BLUESKY_LOOKBACK_HOURS` | 72 | Only include text created within this many hours, from 1 to 720. |
-| `BLUESKY_PAGE_SIZE` | 25 | Requested items per feed page, from 1 to 100. |
-| `BLUESKY_MAX_PAGES` | 1 | Page limit per feed, from 1 to 50. |
+| `BLUESKY_POSTGAME_MINUTES` | 120 | Minutes after each recorded end of game, from 0 to 360. |
+| `BLUESKY_PAGE_SIZE` | 100 | Requested items per feed page, from 1 to 100. |
+| `BLUESKY_MAX_PAGES` | 40 | Page limit per feed, from 1 to 50. Stops early after two consecutive pages entirely before the first kickoff. |
 | `BLUESKY_MAX_THREADS` | 12 | Conversation expansion limit for the entire run, from 0 to 500. Zero keeps only feed items and their embedded context. |
 | `BLUESKY_REPLY_DEPTH` | 3 | Reply depth for expanded threads, from 1 to 10. |
 
-The time window is a filter. Feed ordering, page limits, missing parents and thread truncation can reduce coverage. Each unique AT post URI counts once across feeds, reposts and replies. The first feed that surfaces a conversation supplies its dashboard label. A missing parent cannot supply a player attribution. The API stores the post URI, text, time, likes and available reply links.
+For an existing installation, remove `BLUESKY_LOOKBACK_HOURS` from `.env` and update the page size and page limit to match the table. Restart the API and refresh the week after changing the settings. The old one-page setting may miss every game.
+
+Feed ordering, page limits, missing parents and thread truncation can reduce coverage. Each unique AT post URI counts once across feeds, reposts and replies. The first feed that surfaces a conversation supplies its dashboard label. A missing parent cannot supply a player attribution. The API stores the post URI, text, time, likes and available reply links.
 
 If a page or thread fails, a usable sample is labeled partial. Rate limiting or an empty collection ends the request before existing records are replaced. Check the API logs for counts and feed errors. When first collection fails, the dashboard offers a retry.
 
@@ -96,7 +117,7 @@ Backend tests mock the public API and use EF Core in memory. Historical hand-lab
 
 ## API
 
-Use `bluesky`, an offline fixture key or `latest` for reads. The latest endpoint prefers a completed configured default.
+Use `bluesky` for the newest saved NFL week, a specific week key, an offline fixture key or `latest` for reads. The latest endpoint prefers a completed configured default.
 
 | Method | Path | Returns |
 | --- | --- | --- |

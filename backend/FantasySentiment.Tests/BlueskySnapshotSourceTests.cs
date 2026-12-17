@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using FantasySentiment.Api.Options;
 using FantasySentiment.Api.Providers;
+using FantasySentiment.Api.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -11,6 +12,71 @@ public sealed class BlueskySnapshotSourceTests
 {
     private const string Feed = "at://did:plc:publisher/app.bsky.feed.generator/football";
     private const string Prefix = "at://did:plc:postauthor/app.bsky.feed.post/";
+    private static readonly DateTimeOffset Now = DateTimeOffset.Parse("2026-12-15T06:00:00Z");
+    private static readonly NflSlate Slate = new(new NflWeek(2026, 2, 14),
+        [new GameWindow(Now.AddHours(-5), Now)], 120);
+
+    [Fact]
+    public async Task CountsOnlyIndividualPostsAndRepliesInGameWindows()
+    {
+        var game = Slate.Games.Single();
+        var pregame = Post("root", "Before", replies: 2, at: game.Kickoff.AddSeconds(-1));
+        var kickoff = Post("kick", "During", "root", "root", at: game.Kickoff.ToOffset(TimeSpan.FromHours(-5)));
+        var last = Post("last", "After", "root", "kick", at: game.Through);
+        var late = Post("late", "Too late", "root", "last", at: game.Through.AddSeconds(1));
+        var source = Source(Settings(), uri => uri.AbsolutePath.EndsWith("getFeed")
+            ? Json(new { feed = new[] { new { post = pregame } } })
+            : Json(new { thread = new { post = pregame, replies = new[]
+                { new { post = kickoff }, new { post = last }, new { post = late } } } }));
+
+        var data = await source.LoadAsync(Slate, [], CancellationToken.None);
+        Assert.Equal("bluesky-nfl-2026-2-14", data.Key);
+        Assert.Equal(14, data.Week);
+        Assert.Contains("Dec 14", data.Name);
+        var comments = Assert.Single(data.Posts).Comments;
+        Assert.Equal(["During", "After"], comments.Select(c => c.Body));
+        Assert.Null(comments[0].ParentSourceId);
+        Assert.Equal(Prefix + "kick", comments[1].ParentSourceId);
+    }
+
+    [Fact]
+    public async Task KeepsOlderGameDaysRechecksSavedTimesAndPrefersFreshLikes()
+    {
+        var thursday = new GameWindow(Now.AddHours(-101), Now.AddHours(-96));
+        var slate = Slate with { Games = [thursday, .. Slate.Games] };
+        SampledPost Saved(string id, DateTimeOffset at) => new(Prefix + id, "Fantasy",
+            new SnapshotSourceComment(Prefix + id, null, at, 1, "Saved"));
+        var source = Source(Settings(), _ => Json(new { feed = new[]
+        {
+            new { post = Post("monday", "Current", likes: 8) },
+            new { post = Post("saturday", "Off day", ageHours: 48) }
+        } }));
+
+        var data = await source.LoadAsync(slate,
+            [Saved("thursday", thursday.Through), Saved("late", thursday.Through.AddSeconds(1)),
+             Saved("monday", Now.AddHours(-1))], CancellationToken.None);
+        Assert.Contains("Dec 10, Dec 14", data.Name);
+        Assert.DoesNotContain("partial", data.Name);
+        var comments = data.Posts.SelectMany(t => t.Comments).ToDictionary(c => c.SourceId);
+        Assert.Equal(2, comments.Count);
+        Assert.Equal(1, comments[Prefix + "thursday"].LikeCount);
+        Assert.Equal(8, comments[Prefix + "monday"].LikeCount);
+    }
+
+    [Fact]
+    public async Task MarksMissingGameDatesAndChecksEmbeddedParentsIndependently()
+    {
+        var slate = Slate with { Games = [new GameWindow(Now.AddHours(-101), Now.AddHours(-96)), .. Slate.Games] };
+        var root = Post("monday", "Eligible");
+        var source = Source(Settings(), _ => Json(new { feed = new[]
+        {
+            new { post = Post("late", "Late", "monday", "monday", ageHours: -1), reply = new { root } }
+        } }));
+        var data = await source.LoadAsync(slate, [], CancellationToken.None);
+        Assert.Equal("Eligible", Assert.Single(Assert.Single(data.Posts).Comments).Body);
+        Assert.Contains("partial", data.Name);
+        Assert.DoesNotContain("Dec 10", data.Name);
+    }
 
     [Fact]
     public async Task FollowsOpaqueCursorsAndDeduplicatesAcrossPagesFeedsAndReposts()
@@ -32,7 +98,7 @@ public sealed class BlueskySnapshotSourceTests
             });
         });
 
-        var data = await source.LoadAsync(CancellationToken.None);
+        var data = await source.LoadAsync(Slate, [], CancellationToken.None);
         Assert.Equal(4, requests.Count);
         Assert.Contains("&cursor=a%2Bb%26x%3Dy", requests[1]);
         Assert.DoesNotContain("cursor", requests[2]);
@@ -77,7 +143,7 @@ public sealed class BlueskySnapshotSourceTests
             });
         });
 
-        var data = await source.LoadAsync(CancellationToken.None);
+        var data = await source.LoadAsync(Slate, [], CancellationToken.None);
         Assert.Equal(1, calls);
         var thread = Assert.Single(data.Posts);
         var comments = thread.Comments.ToDictionary(c => c.SourceId);
@@ -106,7 +172,7 @@ public sealed class BlueskySnapshotSourceTests
             }
         }));
 
-        var data = await source.LoadAsync(CancellationToken.None);
+        var data = await source.LoadAsync(Slate, [], CancellationToken.None);
         var comments = Assert.Single(data.Posts).Comments.ToDictionary(c => c.SourceId);
         Assert.Equal(3, comments.Count);
         Assert.Equal(Prefix + "parent", comments[Prefix + "reply"].ParentSourceId);
@@ -123,7 +189,7 @@ public sealed class BlueskySnapshotSourceTests
         var source = Source(options, _ => ++calls == 1
             ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
             : Json(new { feed = new[] { new { post = Post("root", "Purdy was great.") } } }));
-        var data = await source.LoadAsync(CancellationToken.None);
+        var data = await source.LoadAsync(Slate, [], CancellationToken.None);
         Assert.Single(data.Posts);
         Assert.Contains("partial", data.Name);
     }
@@ -139,7 +205,7 @@ public sealed class BlueskySnapshotSourceTests
             calls++;
             return new HttpResponseMessage(HttpStatusCode.TooManyRequests);
         });
-        var error = await Assert.ThrowsAsync<BlueskyCollectionException>(() => source.LoadAsync(CancellationToken.None));
+        var error = await Assert.ThrowsAsync<BlueskyCollectionException>(() => source.LoadAsync(Slate, [], CancellationToken.None));
         Assert.Contains("rate limit", error.Message);
         Assert.Equal(1, calls);
     }
@@ -148,7 +214,7 @@ public sealed class BlueskySnapshotSourceTests
     public async Task EmptyCollectionCannotReplaceExistingSnapshot()
     {
         var source = Source(Settings(), _ => Json(new { feed = Array.Empty<object>() }));
-        await Assert.ThrowsAsync<BlueskyCollectionException>(() => source.LoadAsync(CancellationToken.None));
+        await Assert.ThrowsAsync<BlueskyCollectionException>(() => source.LoadAsync(Slate, [], CancellationToken.None));
     }
 
     [Fact]
@@ -168,7 +234,7 @@ public sealed class BlueskySnapshotSourceTests
                     } })
                 : Json(new { thread = new { post = Post("r1", "CMC") } });
         });
-        var data = await source.LoadAsync(CancellationToken.None);
+        var data = await source.LoadAsync(Slate, [], CancellationToken.None);
         Assert.Equal(2, calls);
         Assert.Equal(2, data.Posts.Count);
     }
@@ -198,12 +264,12 @@ public sealed class BlueskySnapshotSourceTests
             return Json(new { thread = new { post = Post(id, "Puka") } });
         });
 
-        await source.LoadAsync(CancellationToken.None);
+        await source.LoadAsync(Slate, [], CancellationToken.None);
         Assert.Equal(["a1", "b1"], expanded);
     }
 
     private static object Post(string key, string text, string? root = null, string? parent = null,
-        int likes = 0, int replies = 0, int ageHours = 1) => new
+        int likes = 0, int replies = 0, int ageHours = 1, DateTimeOffset? at = null) => new
     {
         uri = Prefix + key,
         likeCount = likes,
@@ -211,12 +277,12 @@ public sealed class BlueskySnapshotSourceTests
         record = new
         {
             text,
-            createdAt = DateTimeOffset.UtcNow.AddHours(-ageHours),
+            createdAt = at ?? Now.AddHours(-ageHours),
             reply = root is null ? null : new { root = new { uri = Prefix + root }, parent = new { uri = Prefix + parent } }
         }
     };
 
-    private static BlueskyOptions Settings() => new() { Feeds = { ["Fantasy"] = Feed } };
+    private static BlueskyOptions Settings() => new() { PageSize = 25, MaxPagesPerFeed = 1, Feeds = { ["Fantasy"] = Feed } };
 
     private static HttpResponseMessage Json(object body) =>
         new(HttpStatusCode.OK) { Content = JsonContent.Create(body) };

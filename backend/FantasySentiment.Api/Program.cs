@@ -29,7 +29,7 @@ builder.Services.AddOptions<BlueskyOptions>()
     .Validate(options => options.Feeds.Count > 0 && options.Feeds.All(feed =>
         feed.Key.Length <= 80 && feed.Value.StartsWith("at://did:", StringComparison.Ordinal)
         && feed.Value.Contains("/app.bsky.feed.generator/", StringComparison.Ordinal)), "Invalid Bluesky feeds.")
-    .Validate(options => options.LookbackHours is >= 1 and <= 720 && options.PageSize is >= 1 and <= 100
+    .Validate(options => options.PostgameMinutes is >= 0 and <= 360 && options.PageSize is >= 1 and <= 100
         && options.MaxPagesPerFeed is >= 1 and <= 50 && options.MaxThreads is >= 0 and <= 500
         && options.ReplyDepth is >= 1 and <= 10, "Invalid Bluesky collection limits.")
     .ValidateOnStart();
@@ -79,6 +79,13 @@ builder.Services.AddScoped<SnapshotProcessingService>();
 builder.Services.AddScoped<SnapshotQueryService>();
 builder.Services.AddScoped<DemoDataSeeder>();
 builder.Services.AddSingleton<JsonSnapshotSource>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHttpClient<NflSchedule>(client =>
+{
+    client.BaseAddress = new Uri("https://site.api.espn.com/apis/site/v2/sports/football/nfl/");
+    client.Timeout = TimeSpan.FromSeconds(15);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("FantasySentimentTerminal/1.0");
+});
 builder.Services.AddHttpClient<BlueskySnapshotSource>(client =>
 {
     client.BaseAddress = new Uri("https://public.api.bsky.app/xrpc/");
@@ -444,7 +451,7 @@ static void ApplyEnvironmentOverrides(ConfigurationManager configuration)
     }
 
     Override("SENTIMENT_MODE", "Sentiment:Mode");
-    Override("BLUESKY_LOOKBACK_HOURS", "Bluesky:LookbackHours");
+    Override("BLUESKY_POSTGAME_MINUTES", "Bluesky:PostgameMinutes");
     Override("BLUESKY_PAGE_SIZE", "Bluesky:PageSize");
     Override("BLUESKY_MAX_PAGES", "Bluesky:MaxPagesPerFeed");
     Override("BLUESKY_MAX_THREADS", "Bluesky:MaxThreads");

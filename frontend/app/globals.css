@@ -182,21 +182,21 @@ h2 {
 }
 
 .snapshot-banner strong {
-  overflow: hidden;
   color: var(--text);
   font-size: 1.05rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .time-filters {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin: 0;
 }
 
 .time-filters a {
   display: inline-flex;
+  padding: 0 10px;
   min-width: 56px;
   height: 36px;
   align-items: center;
@@ -208,6 +208,7 @@ h2 {
 }
 
 .time-filters a.active,
+.time-filters a[aria-current="page"],
 .time-filters a:hover {
   border-color: var(--green);
   color: var(--text);

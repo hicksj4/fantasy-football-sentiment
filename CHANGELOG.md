@@ -16,6 +16,6 @@ This is a breaking change from the [original Reddit-based application](https://g
 
 1. Keep the old database and its volume. Configure a separate database using the [setup instructions](README.md#quick-start). The new migration history does not convert the earlier schema.
 2. Update dependent clients to use `sourceId`, `feedName`, `likeCount`, `likeWeight` and `likeEffect`. Use `sort=likes` when requesting mentions by popularity.
-3. A successful refresh replaces the current Bluesky sample. It does not accumulate a season of posts.
+3. Bluesky now samples NFL kickoff through two hours after each game ends. Refreshes combine qualifying posts within a week and keep other weeks separate. The original rolling snapshot remains stored. See [collecting a week](README.md#collecting-a-week) for settings and coverage limits.
 
 The application retains player attribution, target-specific sentiment analysis, fantasy actions and confidence filtering. The [archived datasets](reference/reddit/README.md) preserve the original evidence. Historical benchmark results apply to their labeled examples and do not establish accuracy on Bluesky.

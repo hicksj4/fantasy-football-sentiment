@@ -102,7 +102,7 @@ public sealed class AnalyticsQueryService(
             .Where(player => player.IsActive)
             .ToListAsync(cancellationToken);
 
-        var recentMentions = await db.PlayerMentions
+        var recentMentions = await db.AnalyticsMentions
             .AsNoTracking()
             .Where(mention => mention.CreatedAt >= start)
             .ToListAsync(cancellationToken);
@@ -177,7 +177,7 @@ public sealed class AnalyticsQueryService(
     {
         var rows = await GetDashboardRowsAsync(window, cancellationToken);
         var start = DateTimeOffset.UtcNow - window;
-        var mentionStats = await db.PlayerMentions
+        var mentionStats = await db.AnalyticsMentions
             .AsNoTracking()
             .Where(mention => mention.CreatedAt >= start)
             .GroupBy(mention => mention.PlayerId)
@@ -467,7 +467,7 @@ public sealed class AnalyticsQueryService(
         int direction,
         CancellationToken cancellationToken)
     {
-        var mentions = await db.PlayerMentions
+        var mentions = await db.AnalyticsMentions
             .AsNoTracking()
             .Where(mention =>
                 mention.PlayerId == playerId

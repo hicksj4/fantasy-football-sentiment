@@ -16,15 +16,17 @@ export default async function Home({ searchParams }: PageProps) {
   const snapshotKey = params.snapshot ?? "latest";
 
   const snapshots = await getJson<AnalysisSnapshot[]>("/api/snapshots");
+  const gameWeeks = snapshots.filter(row => row.status === "Processed" && row.key.startsWith("bluesky-nfl-"));
   const available = snapshots.some(row =>
-    row.status === "Processed" && (snapshotKey === "latest" || row.key === snapshotKey)
+    row.status === "Processed" && (snapshotKey === "latest" || row.key === snapshotKey ||
+      (snapshotKey === "bluesky" && gameWeeks.length > 0))
   );
   if (!available) {
     return (
       <main>
         <section className="panel">
           <h1>Discussion snapshot unavailable</h1>
-          <p>Collect a sample of public posts and replies from the configured Bluesky feeds.</p>
+          <p>Collect Bluesky posts and replies from kickoff through the postgame window for the most recent NFL week.</p>
           <RefreshBluesky />
         </section>
       </main>
@@ -43,6 +45,7 @@ export default async function Home({ searchParams }: PageProps) {
   ]);
 
   const topImpact = impactPlayers[0];
+  const isBluesky = snapshot.key.startsWith("bluesky-nfl-");
   const processedAt = snapshot.processedAt ? new Date(snapshot.processedAt).toLocaleString("en-US", { timeZone: "UTC", dateStyle: "short", timeStyle: "short" }) + " UTC" : "Pending";
 
   return (
@@ -51,14 +54,16 @@ export default async function Home({ searchParams }: PageProps) {
         <div>
           <p className="eyebrow">FANTASY FOOTBALL SENTIMENT TERMINAL</p>
           <h1 className="terminal-title">Fantasy football discussion</h1>
-          <p className="snapshot-subtitle">{snapshot.key === "bluesky" ? "Public Bluesky posts and replies from fantasy and NFL feeds." : "Offline discussion sample."}</p>
+          <p className="snapshot-subtitle">{isBluesky
+            ? "Posts and replies from kickoff through the postgame window. Dates show games with sampled discussion in Eastern time."
+            : "Offline discussion sample."}</p>
         </div>
       </header>
 
       <div className="dashboard-controls snapshot-controls">
         <section className="snapshot-banner" aria-label="Selected snapshot">
           <div>
-            <span>{snapshot.key === "bluesky" ? "BLUESKY" : "OFFLINE"}</span>
+            <span>{isBluesky ? "BLUESKY" : "OFFLINE"}</span>
             <strong>{snapshot.name}</strong>
           </div>
           <div>
@@ -68,9 +73,19 @@ export default async function Home({ searchParams }: PageProps) {
         </section>
         <div>
           <PlayerSearch snapshotKey={snapshot.key} />
-          {snapshot.key === "bluesky" && <RefreshBluesky />}
+          <RefreshBluesky />
         </div>
       </div>
+
+      {gameWeeks.length > 1 && (
+        <nav aria-label="Saved NFL weeks" className="time-filters">
+          {gameWeeks.map(week => (
+            <Link key={week.key} href={`/?snapshot=${week.key}`} aria-current={week.key === snapshot.key ? "page" : undefined}>
+              {week.season} {week.key.includes("-3-") ? "Postseason " : ""}Week {week.week}
+            </Link>
+          ))}
+        </nav>
+      )}
 
       <HighlightCards highlights={highlights} snapshotKey={snapshot.key} />
 

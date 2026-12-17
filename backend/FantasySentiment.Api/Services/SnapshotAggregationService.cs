@@ -29,7 +29,7 @@ public sealed class SnapshotAggregationService(
             .Select(player => player.Id)
             .ToListAsync(cancellationToken);
 
-        var mentions = await db.PlayerMentions
+        var mentions = await db.AnalyticsMentions
             .AsNoTracking()
             .Where(mention => mention.CreatedAt >= baselineStart && mention.CreatedAt <= timestamp)
             .ToListAsync(cancellationToken);
