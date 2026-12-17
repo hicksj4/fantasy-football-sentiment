@@ -11,6 +11,18 @@ public sealed class CommentTargetResolverTests
         NullLogger<CommentTargetResolver>.Instance);
 
     [Fact]
+    public void LikelyNeedsPlayerEvidenceAndDoesNotCaptureProbabilityLanguage()
+    {
+        const string example = "I’d call it bad karma for continuing to employ Josh Jacobs, but it’s probably more likely that Matt LaFleur just fucking stinks.";
+        Assert.Equal("Josh Jacobs", Assert.Single(Resolve(example, "Game thread").Targets).PlayerName);
+        Assert.Empty(Resolve("Who is least likely to catch it?", "Game thread").Targets);
+        Assert.Empty(Resolve("Likely to miss the game.", "Game thread").Targets);
+        Assert.Empty(Resolve("He will likely score.", "Game thread").Targets);
+        foreach (var reaction in new[] { "Likely caught a touchdown", "Start Likely", "Isaiah Likely is great", "Trade for Likely?" })
+            Assert.Equal("Isaiah Likely", Assert.Single(Resolve(reaction, "Game thread").Targets).PlayerName);
+    }
+
+    [Fact]
     public void TitleTarget_TopLevelPronoun_InheritsThreadTitleTarget()
     {
         var resolution = Resolve(
@@ -269,7 +281,9 @@ public sealed class CommentTargetResolverTests
             Player(10, "Bijan Robinson", "ATL", "RB", "Bijan"),
             Player(11, "Tucker Kraft", "GB", "TE", "Kraft", "Tucker Kraft"),
             Player(12, "Jaxon Smith-Njigba", "SEA", "WR", "JSN", "Smith-Njigba"),
-            Player(13, "Josh Allen", "BUF", "QB", "Josh Allen")
+            Player(13, "Josh Allen", "BUF", "QB", "Josh Allen"),
+            Player(14, "Isaiah Likely", "BAL", "TE", "Likely"),
+            Player(15, "Josh Jacobs", "GB", "RB", "Jacobs")
         ];
     }
 

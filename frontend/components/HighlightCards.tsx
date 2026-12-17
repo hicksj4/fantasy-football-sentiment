@@ -1,4 +1,5 @@
 import { PostSource } from "@/components/PostSource";
+import { TeamEmblem } from "@/components/TeamEmblem";
 import Link from "next/link";
 import type { DashboardHighlightPlayer, DashboardHighlights } from "@/lib/api";
 import { ScorePill } from "@/components/ScorePill";
@@ -12,33 +13,34 @@ type HighlightCardProps = {
   title: string;
   snapshotKey: string;
   player: DashboardHighlightPlayer | null;
-  tone: "positive" | "negative";
+  tone: "positive" | "discussion";
+  minimumScored?: number;
 };
 
 export function HighlightCards({ highlights, snapshotKey }: HighlightCardsProps) {
   return (
     <section className="highlight-grid" aria-label="Sentiment highlights">
-      <HighlightCard snapshotKey={snapshotKey} title="Top Positive Impact" player={highlights.positive} tone="positive" />
-      <HighlightCard snapshotKey={snapshotKey} title="Top Negative Impact" player={highlights.negative} tone="negative" />
+      <HighlightCard snapshotKey={snapshotKey} title="Most Discussed Player" player={highlights.mostDiscussed} tone="discussion" />
+      <HighlightCard snapshotKey={snapshotKey} title="Top Positive Impact" player={highlights.positive} tone="positive" minimumScored={highlights.eligibility.minimumMentions} />
     </section>
   );
 }
 
-function HighlightCard({ title, player, tone, snapshotKey }: HighlightCardProps) {
+function HighlightCard({ title, player, tone, snapshotKey, minimumScored }: HighlightCardProps) {
   if (!player) {
     return (
       <article className={`highlight-card ${tone}`}>
         <div className="highlight-kicker">{title}</div>
         <div className="highlight-empty">
-          <strong>Not enough discussion yet.</strong>
-          <span>Waiting for a stronger sample before calling out a player.</span>
+          <strong>{tone === "discussion" ? "No player mentions found." : "No qualifying positive impact."}</strong>
+          {tone === "positive" && <span>Requires positive net impact and at least {minimumScored} scored comments.</span>}
         </div>
       </article>
     );
   }
 
   const influence = player.topInfluence;
-  const summary = summaryFor(player, tone);
+  const scored = player.hasScoredSentiment;
 
   return (
     <article className={`highlight-card ${tone}`}>
@@ -50,28 +52,32 @@ function HighlightCard({ title, player, tone, snapshotKey }: HighlightCardProps)
           </Link>
           <div className="highlight-meta">{player.team} • {player.position}</div>
         </div>
-        <Avatar player={player} tone={tone} />
+        <TeamEmblem team={player.team} size={80} />
       </div>
 
-      <p className="highlight-summary">{summary}</p>
+      <p className="highlight-summary">
+        {tone === "discussion"
+          ? "Most mentions across all posts and replies, including unscored mentions."
+          : `Highest net impact after weighting by likes, with at least ${minimumScored} scored comments.`}
+      </p>
 
       <div className="highlight-stats">
         <div>
-          <span>Community</span>
-          <ScorePill value={player.communitySentiment} />
-        </div>
-        <div>
-          <span>Impact</span>
-          <ScorePill value={player.impact} kind="change" />
-        </div>
-        <div>
           <span>Mentions</span>
           <strong>{player.mentions}</strong>
+          <small>{player.scoredMentionCount} scored</small>
         </div>
         <div>
-          <span>Confidence</span>
-          <strong>{player.confidence}</strong>
-          <small>{player.scoredMentionCount}/{player.totalMentionCount || player.mentions} scored</small>
+          <span title="Average across scored comments">Sentiment</span>
+          {scored ? <ScorePill value={player.sentiment} kind="change" /> : "—"}
+        </div>
+        <div>
+          <span title="Average weighted by Bluesky likes">Community</span>
+          {scored ? <ScorePill value={player.communitySentiment} kind="change" /> : "—"}
+        </div>
+        <div>
+          <span>Net impact</span>
+          {scored ? <ScorePill value={player.impact} kind="change" /> : "—"}
         </div>
       </div>
 
@@ -102,50 +108,6 @@ function HighlightCard({ title, player, tone, snapshotKey }: HighlightCardProps)
       </div>
     </article>
   );
-}
-
-function Avatar({ player, tone }: { player: DashboardHighlightPlayer; tone: "positive" | "negative" }) {
-  return (
-    <div className={`player-avatar ${tone}`} aria-hidden="true">
-      {player.headshotUrl ? <img src={player.headshotUrl} alt="" /> : <span>{initials(player.name)}</span>}
-    </div>
-  );
-}
-
-function initials(name: string) {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-}
-
-function summaryFor(player: DashboardHighlightPlayer, tone: "positive" | "negative") {
-  const magnitude = Math.max(Math.abs(player.impact) / Math.max(player.mentions, 1), Math.abs(player.communitySentiment));
-  if (tone === "positive") {
-    if (magnitude >= 0.75) {
-      return "He's the GOAT 🐐";
-    }
-    if (magnitude >= 0.45) {
-      return "League winner energy 🔥";
-    }
-    if (magnitude >= 0.25) {
-      return "Fans love him 📈";
-    }
-    return "We're so back 🚀";
-  }
-
-  if (magnitude >= 0.75) {
-    return "He's cooked 💀";
-  }
-  if (magnitude >= 0.45) {
-    return "Panic mode activated 🚨";
-  }
-  if (magnitude >= 0.25) {
-    return "Fans are unhappy 📉";
-  }
-  return "It's getting ugly 😬";
 }
 
 function formatSigned(value: number) {

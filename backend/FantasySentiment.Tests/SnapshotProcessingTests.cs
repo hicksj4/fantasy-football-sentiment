@@ -271,6 +271,46 @@ public sealed class SnapshotProcessingTests
     }
 
     [Fact]
+    public async Task RankingsDiscountSingleCommentsSymmetricallyAndKeepTheRawMean()
+    {
+        await using var db = CreateDb();
+        SeedPlayers(db);
+        await CreateProcessor(db, StandardSource()).ProcessAsync("2026-week-4", false, default);
+        var row = (await CreateQuery(db).GetPlayersAsync("2026-week-4", default)).First();
+        var one = row with { Sentiment = 0.956, ScoredMentionCount = 1, HasScoredSentiment = true };
+        var seven = row with { Sentiment = 0.688, ScoredMentionCount = 7, HasScoredSentiment = true };
+        Assert.True(seven.RankingScore > one.RankingScore);
+        Assert.Equal(0.688, seven.Sentiment);
+        Assert.Equal(0.40133, seven.RankingScore, 5);
+        Assert.True((seven with { Sentiment = -0.688 }).RankingScore < (one with { Sentiment = -0.956 }).RankingScore);
+        Assert.Equal(one.RankingScore, (one with { Mentions = 500, TotalLikes = 10000 }).RankingScore);
+        Assert.Equal(0, (seven with { HasScoredSentiment = false }).RankingScore);
+    }
+
+    [Fact]
+    public async Task RescoringPreservesEvidenceAndRejectsChangedGameWindows()
+    {
+        await using var db = CreateDb();
+        SeedPlayers(db);
+        var time = DateTimeOffset.Parse("2026-12-13T18:00:00Z");
+        var slate = new NflSlate(new NflWeek(2026, 2, 14), [new GameWindow(time, time.AddHours(6))], 180);
+        var source = new SnapshotSourceData(slate.Week.Key, "Game reactions", 2026, 14,
+            [new SnapshotSourcePost("thread", "Bluesky conversation", time, [
+                new("p", null, time, 5, "Drake London looks great."),
+                new("r", "p", time.AddMinutes(5), 8, "He is elite.")])], slate);
+        var processor = CreateProcessor(db, source);
+        await processor.ProcessAsync(source.Key, false, default);
+        var original = await db.DiscussionComments.OrderBy(c => c.Id).Select(c => new { c.Id, c.ParentSourceId, c.Body, c.LikeCount }).ToArrayAsync();
+        Assert.Null(await processor.RescoreAsync(slate with { PostgameMinutes = 120 }, default));
+        Assert.NotNull(await processor.RescoreAsync(slate, default));
+        Assert.Equal(original, await db.DiscussionComments.OrderBy(c => c.Id).Select(c => new { c.Id, c.ParentSourceId, c.Body, c.LikeCount }).ToArrayAsync());
+        Assert.Equal(2, await db.PlayerMentions.CountAsync());
+        var highlights = await CreateQuery(db, minimumMentions: 5).GetHighlightsAsync(source.Key, default);
+        Assert.Equal("Drake London", highlights?.MostDiscussed?.Name);
+        Assert.Null(highlights?.Positive);
+    }
+
+    [Fact]
     public async Task SnapshotHighlights_SelectTopPositiveAndNegativeImpact()
     {
         await using var db = CreateDb();

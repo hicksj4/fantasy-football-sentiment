@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { DashboardPlayer, SleeperTrends } from "@/lib/api";
 import { TrendValue } from "@/components/SleeperActivity";
 import { SentimentEvidence } from "@/components/SentimentEvidence";
+import { TeamEmblem } from "@/components/TeamEmblem";
 
 type DashboardTableProps = {
   title: string;
@@ -29,7 +30,7 @@ export function DashboardTable({ title, rows, mode = "default", snapshotKey, tre
               {!compact && <><th>Team</th><th>Pos</th></>}
               {!ranked && <th>Mentions</th>}
               {!compact && <th>Share</th>}
-              <th>Sentiment</th>
+              {ranked ? <th title="Average sentiment × scored mentions ÷ (scored mentions + 5)">Rank score</th> : <th>Sentiment</th>}
               {!compact && <th>Community</th>}
               {!ranked && <th>Impact</th>}
               {trends !== undefined && <><th>Adds · 24h</th><th>Drops · 24h</th></>}
@@ -41,22 +42,26 @@ export function DashboardTable({ title, rows, mode = "default", snapshotKey, tre
                 {ranked && <td className="rank-number">{index + 1}</td>}
                 <td>
                   <Link href={`/players/${row.playerId}${snapshotKey ? `?snapshot=${snapshotKey}` : ""}`}>{row.name}</Link>
-                  {compact && <small className="player-meta">{row.team} · {row.position}</small>}
+                  {compact && <small className="player-meta team-label"><TeamEmblem team={row.team} />{row.team} · {row.position}</small>}
                 </td>
                 {!compact && <><td>
-                  <Link href={`/teams/${row.team}${snapshotKey ? `?snapshot=${snapshotKey}` : ""}`}>{row.team}</Link>
+                  <Link className="team-label" href={`/teams/${row.team}${snapshotKey ? `?snapshot=${snapshotKey}` : ""}`}><TeamEmblem team={row.team} />{row.team}</Link>
                 </td>
                 <td>{row.position}</td></>}
                 {!ranked && <td>{row.mentions}</td>}
                 {!compact && <td>{(row.discussionShare * 100).toFixed(1)}%</td>}
                 <td>
-                  <SentimentEvidence
+                  {ranked ? (
+                    <span className="score-with-note">
+                      <strong className="rank-score">{formatSigned(row.rankingScore)}</strong>
+                      <small>Avg {formatSigned(row.sentiment)} · {row.scoredMentionCount}/{row.mentions} scored</small>
+                    </span>
+                  ) : <SentimentEvidence
                     value={row.sentiment}
-                    kind={ranked ? "change" : "sentiment"}
                     hasScoredSentiment={row.hasScoredSentiment}
                     scoredMentionCount={row.scoredMentionCount}
                     totalMentionCount={row.totalMentionCount || row.mentions}
-                  />
+                  />}
                 </td>
                 {!compact && <td>
                   <SentimentEvidence
@@ -88,4 +93,8 @@ export function DashboardTable({ title, rows, mode = "default", snapshotKey, tre
       </div>
     </section>
   );
+}
+
+function formatSigned(value: number) {
+  return `${value > 0 ? "+" : ""}${value.toFixed(3)}`;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { TeamEmblem } from "@/components/TeamEmblem";
 import { useEffect, useState } from "react";
 import type { PlayerListItem } from "@/lib/api";
 
@@ -46,7 +47,7 @@ export function PlayerSearch({ snapshotKey }: { snapshotKey: string }) {
           {results.map((player) => (
             <Link href={`/players/${player.id}?snapshot=${encodeURIComponent(snapshotKey)}`} key={player.id} onClick={() => setQuery("")}>
               <strong>{player.name}</strong>
-              <span>{player.team} {player.position}</span>
+              <span className="team-label"><TeamEmblem team={player.team} />{player.team} {player.position}</span>
             </Link>
           ))}
         </div>

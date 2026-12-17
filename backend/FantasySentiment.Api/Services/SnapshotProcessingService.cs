@@ -77,8 +77,38 @@ public sealed class SnapshotProcessingService(
 
         await ImportSourceDataAsync(snapshot, source, cancellationToken);
 
-        logger.LogInformation("Analyzing comments for snapshot {SnapshotKey}.", source.Key);
-        var mentionCount = await AnalyzeSnapshotCommentsAsync(snapshot.Id, source.Slate, cancellationToken);
+        await ScoreAsync(snapshot, source.Slate, stopwatch, cancellationToken);
+        if (transaction is not null) await transaction.CommitAsync(cancellationToken);
+        return snapshot;
+    }
+
+    // Re-run the language rules on exactly the same evidence. No feed requests,
+    // refreshed likes, or changes to source rows and parent IDs.
+    public async Task<AnalysisSnapshot?> RescoreAsync(NflSlate slate, CancellationToken cancellationToken)
+    {
+        var stopwatch = Stopwatch.StartNew();
+        await using var transaction = db.Database.IsRelational()
+            ? await db.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+        var snapshot = await db.AnalysisSnapshots.SingleOrDefaultAsync(s => s.Key == slate.Week.Key, cancellationToken);
+        if (snapshot is null || snapshot.Status != AnalysisSnapshotStatuses.Processed
+            || snapshot.PostgameMinutes != slate.PostgameMinutes) return null;
+        var times = await db.DiscussionComments.Where(c => c.Post.SnapshotId == snapshot.Id)
+            .Select(c => c.CreatedAt).ToListAsync(cancellationToken);
+        if (times.Count == 0 || times.Count != snapshot.TotalComments || !times.All(slate.Contains)) return null;
+
+        await RemoveAnalysisAsync(snapshot.Id, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        await ScoreAsync(snapshot, slate, stopwatch, cancellationToken);
+        if (transaction is not null) await transaction.CommitAsync(cancellationToken);
+        return snapshot;
+    }
+
+    private async Task ScoreAsync(AnalysisSnapshot snapshot, NflSlate? slate, Stopwatch stopwatch,
+        CancellationToken cancellationToken)
+    {
+        logger.LogInformation("Analyzing comments for snapshot {SnapshotKey}.", snapshot.Key);
+        var mentionCount = await AnalyzeSnapshotCommentsAsync(snapshot.Id, slate, cancellationToken);
         var aggregateCount = await AggregateSnapshotAsync(snapshot.Id, cancellationToken);
 
         stopwatch.Stop();
@@ -91,7 +121,6 @@ public sealed class SnapshotProcessingService(
             ? 0
             : Math.Round(snapshot.TotalComments / Math.Max(stopwatch.Elapsed.TotalSeconds, 0.001), 1);
         await db.SaveChangesAsync(cancellationToken);
-        if (transaction is not null) await transaction.CommitAsync(cancellationToken);
 
         var topPositive = await db.SnapshotPlayerAggregates
             .AsNoTracking()
@@ -118,7 +147,6 @@ public sealed class SnapshotProcessingService(
             snapshot.ProcessingDurationMs,
             snapshot.CommentsPerSecond);
 
-        return snapshot;
     }
 
     private async Task<SnapshotCompleteness> CheckSnapshotCompletenessAsync(
@@ -200,7 +228,7 @@ public sealed class SnapshotProcessingService(
         return snapshot;
     }
 
-    private async Task ReplaceSnapshotSourceDataAsync(int snapshotId, CancellationToken cancellationToken)
+    private async Task RemoveAnalysisAsync(int snapshotId, CancellationToken cancellationToken)
     {
         var aggregates = await db.SnapshotPlayerAggregates
             .Where(aggregate => aggregate.SnapshotId == snapshotId)
@@ -211,7 +239,11 @@ public sealed class SnapshotProcessingService(
             .Where(mention => mention.SnapshotId == snapshotId)
             .ToListAsync(cancellationToken);
         db.PlayerMentions.RemoveRange(mentions);
+    }
 
+    private async Task ReplaceSnapshotSourceDataAsync(int snapshotId, CancellationToken cancellationToken)
+    {
+        await RemoveAnalysisAsync(snapshotId, cancellationToken);
         var posts = await db.DiscussionThreads
             .Include(post => post.Comments)
             .Where(post => post.SnapshotId == snapshotId)
@@ -274,6 +306,7 @@ public sealed class SnapshotProcessingService(
             comment => comment.SourceId,
             comment => comment,
             StringComparer.Ordinal);
+        foreach (var comment in comments) comment.ResolutionIssue = null;
         var resolutionByCommentId = new Dictionary<int, CommentTargetResolution>();
         var processingCommentIds = new HashSet<int>();
         var resolutionStats = new TargetResolutionStats(comments.Count);

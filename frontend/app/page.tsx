@@ -1,4 +1,5 @@
 import { RefreshBluesky } from "@/components/RefreshBluesky";
+import { TeamEmblem } from "@/components/TeamEmblem";
 import { DashboardTable } from "@/components/DashboardTable";
 import { SleeperNote } from "@/components/SleeperActivity";
 import { PostSource } from "@/components/PostSource";
@@ -106,7 +107,7 @@ export default async function Home({ searchParams }: PageProps) {
       </section>
 
       <div className="ranking-guide">
-        <p>Ranked by average sentiment across scored mentions. The strongest opinions appear first on each side.</p>
+        <p>Rank score weights average sentiment by the number of scored comments. A single opinion carries less weight than repeated praise or criticism.</p>
         <SleeperNote trends={trends} />
       </div>
       <section className="dashboard-grid">
@@ -144,7 +145,7 @@ export default async function Home({ searchParams }: PageProps) {
         <div className="team-grid">
           {teams.map((team) => (
             <Link className="team-row" href={`/teams/${team.team}?snapshot=${snapshot.key}`} key={team.team}>
-              <strong>{team.team}</strong>
+              <strong><TeamEmblem team={team.team} size={36} />{team.team}</strong>
               <span>{team.mentions} mentions</span>
               <SentimentEvidence
                 value={team.sentiment}

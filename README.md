@@ -103,7 +103,11 @@ If a page or thread fails, a usable sample is labeled partial. Rate limiting or 
 3. For a shared short name, the resolver checks team abbreviations and nicknames from the weekly schedule. A single matching team gives the attribution method `TeamContext` with confidence 0.85. When there are exactly two eligible surname candidates, timing can break a tie only if one team is within its game or postgame window. This yields `GameWindow` with confidence 0.70. Common ambiguous surnames are excluded from timing alone. “Love is awesome” can resolve to Jordan Love if only Green Bay qualifies. If both Green Bay and Arizona qualify, the same text is flagged. An explicit full name takes precedence regardless of game time.
 4. The resolver keeps uncertain references out of the affected players' mentions and scores, including when an unrelated parent would otherwise supply a target. A reply cannot inherit an identification based only on timing. Independent named targets can still count. Expand **Flagged for review** to inspect the evidence and candidates. Generic posts with no player signal are skipped quietly.
 
+5. The full name “Isaiah Likely” remains a normal match. The surname alone needs capitalization and player context such as “Likely caught” or “start Likely”. Probability phrases such as “more likely that” and “least likely to” are ignored.
+
 These confidence values express rule strength. They are not calibrated probabilities. Team assignments use the available roster and may be inaccurate for old weeks or recently traded players. Time alone cannot confirm that someone played. Ordinary language that resembles a name can still be ambiguous.
+
+Once a player is identified, the sentiment analyzer checks for statements directed at that player. In “A is a better player than B” it assigns +0.60 to A and −0.60 to B. A direct “worse than” comparison reverses those signs. Doubting a player will see another snap and rejecting a player's fit can override praise elsewhere in a sentence. The same fit rule can apply to a reply with an inherited target. These rules cover specific constructions and can still miss indirect language or sarcasm.
 
 ## Sleeper adds and drops
 
@@ -113,7 +117,11 @@ Only public player metadata and trend counts come from Sleeper. The app caches t
 
 ## Reading the results
 
-**Positive Sentiment** and **Negative Sentiment** rank every player with a positive or negative average of scored mentions, strongest first. Ties use scored mention count and then player name. Check the scored count alongside the average, particularly for one-comment results. Neutral and unscored players remain in **All Snapshot Players**. The impact highlights still measure like-weighted influence.
+**Positive Sentiment** and **Negative Sentiment** sort by `rankingScore = average sentiment × scored count / (scored count + 5)`. This pulls small samples toward zero on both sides. An average of +0.956 from one scored comment ranks at +0.159. An average of +0.688 from seven scored comments ranks at +0.401. The five neutral observations are a ranking choice only. The displayed average and actual counts stay unchanged. Ties use scored count and then player name. Neutral and unscored players remain in **All Snapshot Players**.
+
+**Most Discussed Player** counts all resolved mentions and breaks ties by discussion impact. **Top Positive Impact** selects the highest positive net impact among players with at least two scored comments by default. It can differ from the leader in the positive table because likes affect impact. When upgrading an existing local `.env`, check `DASHBOARD_HIGHLIGHT_MINIMUM_MENTIONS=2`, `DASHBOARD_HIGHLIGHT_MINIMUM_SAMPLE_STRENGTH=0` and `DASHBOARD_HIGHLIGHT_EXCLUDE_LOW_CONFIDENCE=false`. These settings control the highlight only. The scoring thresholds below still apply.
+
+Player pages mark scored comments with a yellow **Scored** pill. Green indicates a positive contribution and red indicates a negative contribution. Neutral and mention-only comments have no directional tint. The team shields are original, unofficial SVG illustrations in [TeamEmblem.tsx](frontend/components/TeamEmblem.tsx).
 
 1. The snapshot processor resolves player names and aliases, then uses reply context for indirect references. It evaluates each player separately with VADER and football language rules.
 2. Target confidence must reach 0.50 and semantic confidence must reach 0.45. A mention below either threshold still counts toward discussion volume and detected fantasy actions.
@@ -144,7 +152,8 @@ Use `bluesky` for the newest saved NFL week, a specific week key, an offline fix
 | GET | `/api/snapshots` | Available samples |
 | GET | `/api/snapshots/{key}` | Processing time and counts |
 | POST | `/api/snapshots/{key}/process` | Refreshed sample, or reuse with `?skipIfProcessed=true` |
-| GET | `/api/snapshots/{key}/highlights` | Positive and negative highlights |
+| POST | `/api/snapshots/{key}/rescore` | Reevaluate a saved week using its explicit key, such as `bluesky-nfl-2026-2-14`. Rechecks the NFL schedule and retains saved posts, likes and reply links. Returns 409 if the saved sample or game windows fail validation. |
+| GET | `/api/snapshots/{key}/highlights` | Most discussed player and top positive impact. The API retains the negative field for older clients. |
 | GET | `/api/snapshots/{key}/players` | All ranked rows unless limited. Use `sort=positive`, `negative`, `most-discussed` or `impact` |
 | GET | `/api/snapshots/{key}/flags` | Ambiguous player references, candidates, timestamps and source IDs |
 | GET | `/api/sleeper/trends` | Current add and drop counts and ranks keyed by local player ID, fetch time and list sizes |

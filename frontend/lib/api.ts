@@ -19,6 +19,7 @@ export async function getTrends(key: string) {
 }
 
 export type DashboardPlayer = {
+  rankingScore: number;
   playerId: number;
   name: string;
   team: string;
@@ -103,8 +104,8 @@ export type DashboardHighlightEligibility = {
 };
 
 export type DashboardHighlights = {
+  mostDiscussed: DashboardHighlightPlayer | null;
   positive: DashboardHighlightPlayer | null;
-  negative: DashboardHighlightPlayer | null;
   eligibility: DashboardHighlightEligibility;
 };
 

@@ -1,4 +1,5 @@
 import { DashboardTable } from "@/components/DashboardTable";
+import { TeamEmblem } from "@/components/TeamEmblem";
 import { SleeperNote } from "@/components/SleeperActivity";
 import { getTrends } from "@/lib/api";
 import { MetricCard } from "@/components/MetricCard";
@@ -28,7 +29,7 @@ export default async function TeamPage({ params, searchParams }: PageProps) {
         <div>
           <Link className="back-link" href={`/?snapshot=${snapshot.key}`}>Back to snapshot</Link>
           <p className="eyebrow">{snapshot.name} team sentiment</p>
-          <h1>{detail.team}</h1>
+          <h1 className="team-label"><TeamEmblem team={detail.team} size={52} />{detail.team}</h1>
         </div>
         <div className="hero-score">
           <span>Team sentiment</span>

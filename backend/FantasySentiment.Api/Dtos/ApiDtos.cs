@@ -105,12 +105,20 @@ public sealed record DashboardPlayerDto(
     int ScoredMentionCount = 0,
     int MentionOnlyCount = 0,
     double SentimentCoverage = 0,
-    bool HasScoredSentiment = false);
+    bool HasScoredSentiment = false)
+{
+    // Shrink noisy averages toward zero using five neutral observations.
+    // Unscored mentions and likes carry no directional evidence here.
+    public double RankingScore => HasScoredSentiment && ScoredMentionCount > 0
+        ? Sentiment * ScoredMentionCount / (ScoredMentionCount + 5.0)
+        : 0;
+}
 
 public sealed record DashboardHighlightsDto(
     DashboardHighlightPlayerDto? Positive,
     DashboardHighlightPlayerDto? Negative,
-    DashboardHighlightEligibilityDto Eligibility);
+    DashboardHighlightEligibilityDto Eligibility,
+    DashboardHighlightPlayerDto? MostDiscussed = null);
 
 public sealed record DashboardHighlightEligibilityDto(
     int MinimumMentions,

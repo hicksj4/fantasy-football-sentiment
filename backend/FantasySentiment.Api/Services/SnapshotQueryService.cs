@@ -185,10 +185,14 @@ public sealed class SnapshotQueryService(
             return null;
         }
 
-        var candidates = await db.SnapshotPlayerAggregates
+        var aggregates = db.SnapshotPlayerAggregates
             .AsNoTracking()
             .Include(aggregate => aggregate.Player)
-            .Where(aggregate => aggregate.SnapshotId == snapshot.Id)
+            .Where(aggregate => aggregate.SnapshotId == snapshot.Id);
+        var mostDiscussed = await aggregates.Where(a => a.MentionCount > 0)
+            .OrderByDescending(a => a.MentionCount).ThenByDescending(a => a.ImpactScore)
+            .ThenBy(a => a.PlayerId).FirstOrDefaultAsync(cancellationToken);
+        var candidates = await aggregates
             .Where(IsHighlightEligibleExpression())
             .ToListAsync(cancellationToken);
 
@@ -211,7 +215,8 @@ public sealed class SnapshotQueryService(
                 _highlightOptions.MinimumMentions,
                 _highlightOptions.MinimumSampleStrength,
                 _highlightOptions.ExcludeLowConfidence,
-                _highlightOptions.MinimumAbsoluteSentimentChange));
+                _highlightOptions.MinimumAbsoluteSentimentChange),
+            mostDiscussed is null ? null : await ToHighlightAsync(mostDiscussed, 0, cancellationToken));
     }
 
     public async Task<IReadOnlyList<TeamSummaryDto>> GetTeamSummariesAsync(
@@ -329,7 +334,7 @@ public sealed class SnapshotQueryService(
     private System.Linq.Expressions.Expression<Func<SnapshotPlayerAggregate, bool>> IsHighlightEligibleExpression()
     {
         return aggregate =>
-            aggregate.MentionCount >= _highlightOptions.MinimumMentions
+            aggregate.ScoredMentionCount >= _highlightOptions.MinimumMentions
             && aggregate.HasScoredSentiment
             && aggregate.ScoredMentionCount > 0
             && aggregate.SampleStrengthScore >= _highlightOptions.MinimumSampleStrength
@@ -419,15 +424,11 @@ public sealed class SnapshotQueryService(
             })
             .ToList();
 
-        var selected = direction >= 0
-            ? influences
-                .Where(influence => influence.SentimentContribution > 0)
-                .OrderByDescending(influence => influence.SentimentContribution)
-                .FirstOrDefault()
-            : influences
-                .Where(influence => influence.SentimentContribution < 0)
-                .OrderBy(influence => influence.SentimentContribution)
-                .FirstOrDefault();
+        var selected = influences
+            .Where(item => direction == 0 || item.SentimentContribution * direction > 0)
+            .OrderByDescending(item => Math.Abs(item.SentimentContribution))
+            .ThenByDescending(item => item.CreatedAt)
+            .FirstOrDefault();
 
         return selected is null
             ? null

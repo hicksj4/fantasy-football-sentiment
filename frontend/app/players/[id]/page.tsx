@@ -1,4 +1,5 @@
 import { PostSource } from "@/components/PostSource";
+import { TeamEmblem } from "@/components/TeamEmblem";
 import { SleeperActivity } from "@/components/SleeperActivity";
 import { getTrends } from "@/lib/api";
 import { MetricCard } from "@/components/MetricCard";
@@ -40,13 +41,14 @@ export default async function PlayerPage({ params, searchParams }: PageProps) {
   ]);
 
   const trends = await getTrends(snapshot.key);
+  const sameComment = player.mostInfluentialComment?.sourceId === player.mostEndorsedComment?.sourceId;
   return (
     <main>
       <header className="terminal-header">
         <div>
           <Link className="back-link" href={`/?snapshot=${snapshot.key}`}>Back to snapshot</Link>
           <p className="eyebrow">{snapshot.name} • {player.team} {player.position}</p>
-          <h1>{player.name}</h1>
+          <h1 className="team-label"><TeamEmblem team={player.team} size={52} />{player.name}</h1>
           <div className="alias-list">{player.aliases.map((alias) => <span key={alias}>{alias}</span>)}</div>
         </div>
         <div className="hero-score">
@@ -149,15 +151,15 @@ export default async function PlayerPage({ params, searchParams }: PageProps) {
 
       <section className="explanation-comments">
         <CommentCard
-          title="Most Influential Comment"
+          title={sameComment ? "Most Influential & Most Endorsed" : "Most Influential Comment"}
           comment={player.mostInfluentialComment}
-          emptyText="No influential comment available for this player."
+          emptyText="No scored comments available for this player."
         />
-        <CommentCard
+        {!sameComment && <CommentCard
           title="Most Endorsed Take"
           comment={player.mostEndorsedComment}
           emptyText="No endorsed take available for this player."
-        />
+        />}
       </section>
 
       <section className="signal-grid">
@@ -220,6 +222,21 @@ function ScoreStat({
   );
 }
 
+function contributionTone(weighted: number | null, sentiment: number) {
+  // A tiny contribution can round to zero even with a signed sentiment.
+  const value = weighted || sentiment;
+  return value > 0 ? "positive" : value < 0 ? "negative" : "neutral";
+}
+
+function ContributionLabel({ tone }: { tone: ReturnType<typeof contributionTone> }) {
+  return (
+    <div className="contribution-label">
+      <span className="disposition-badge scored">Scored</span>
+      <span>{tone}</span>
+    </div>
+  );
+}
+
 function CommentCard({
   title,
   comment,
@@ -229,19 +246,21 @@ function CommentCard({
   comment: PlayerScoreComment | null;
   emptyText: string;
 }) {
+  const tone = comment && contributionTone(comment.communityContribution, comment.finalSentimentScore);
   return (
-    <article className="comment-card">
+    <article className={`comment-card ${tone ?? ""}`}>
       <div className="comment-card-heading">
         <span>{title}</span>
         {comment ? <strong>{comment.likeCount} likes</strong> : null}
       </div>
       {comment ? (
         <>
+          {tone && <ContributionLabel tone={tone} />}
           <blockquote>{comment.commentExcerpt}</blockquote>
           <div className="comment-metrics">
             <span>Target sentiment {formatSigned(comment.finalSentimentScore)}</span>
             <span>Like weight {comment.likeWeight.toFixed(2)}</span>
-            <span>Contribution {formatSigned(comment.communityContribution)}</span>
+            <span>Contribution to community average {formatSigned(comment.communityContribution)}</span>
             <span>{comment.targetAttributionMethod} • {(comment.targetConfidence * 100).toFixed(0)}%</span>
           </div>
           <PostSource post={comment} />
@@ -344,16 +363,17 @@ function ControlGroup({
 
 function MentionAnalysisCard({ item }: { item: PlayerMentionAnalysis }) {
   const isScored = item.analysisDisposition.toLowerCase() === "scored";
+  const tone = isScored ? contributionTone(item.weightedContribution, item.finalSentimentScore) : "mention-only";
   const hasInheritedParent =
     item.parentBody &&
     item.targetAttributionMethod.toLowerCase().includes("inherited");
 
   return (
-    <article className={`mention-analysis-card ${isScored ? "scored" : "mention-only"}`}>
+    <article className={`mention-analysis-card ${tone}`}>
       <div className="mention-analysis-heading">
-        <span className={`disposition-badge ${isScored ? "scored" : "mention-only"}`}>
-          {isScored ? "Scored" : "Mention only"}
-        </span>
+        {tone === "mention-only"
+          ? <span className="disposition-badge mention-only">Mention only</span>
+          : <ContributionLabel tone={tone} />}
         <strong>{item.likeCount} likes</strong>
       </div>
 
@@ -371,7 +391,7 @@ function MentionAnalysisCard({ item }: { item: PlayerMentionAnalysis }) {
 
       <div className="mention-metrics">
         <span>Sentiment {formatSigned(item.finalSentimentScore)}</span>
-        <span>Raw {formatSigned(item.rawSentimentScore)}</span>
+        <span>Before adjustments {formatSigned(item.rawSentimentScore)}</span>
         <span>Semantic {(item.semanticConfidence * 100).toFixed(0)}%</span>
         <span>Target {(item.targetConfidence * 100).toFixed(0)}%</span>
         <span>{item.targetAttributionMethod}</span>
@@ -383,12 +403,23 @@ function MentionAnalysisCard({ item }: { item: PlayerMentionAnalysis }) {
       <div className="mention-labels">
         <LabelList title="Actions" values={item.fantasyActions} />
         <LabelList title="Signals" values={item.discussionSignals} />
-        <LabelList title="Reasons" values={item.reasons.length > 0 ? item.reasons : [item.analysisDispositionReason]} />
+        <LabelList title="Reasons" values={mentionReasons(item)} />
       </div>
 
       <PostSource post={item} />
     </article>
   );
+}
+
+function mentionReasons(item: PlayerMentionAnalysis) {
+  // Explain target-specific rules even when the baseline found no football terms.
+  const rule = item.reasons.find(reason => /^(comparisonSubject|comparisonObject|lostPlayingTime|negatedPlayerFit)=/.test(reason));
+  if (rule?.startsWith("comparison")) {
+    return [item.finalSentimentScore > 0 ? "Preferred in a comparison" : "Another player was preferred"];
+  }
+  if (rule?.startsWith("lostPlayingTime")) return ["Doubt about future playing time"];
+  if (rule?.startsWith("negatedPlayerFit")) return ["Described as a poor fit"];
+  return item.reasons.length > 0 ? item.reasons : [item.analysisDispositionReason];
 }
 
 function LabelList({ title, values }: { title: string; values: string[] }) {

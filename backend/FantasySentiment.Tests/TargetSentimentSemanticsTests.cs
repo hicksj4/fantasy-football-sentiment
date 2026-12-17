@@ -319,6 +319,31 @@ public sealed class TargetSentimentSemanticsTests
     }
 
     [Fact]
+    public async Task ExpandedComparisonsRespectBothSidesAndDirection()
+    {
+        const string comparison = "Savion Williams is a better fit and a better player than Jayden Reed";
+        var winner = await AnalyzeAsync(comparison, "Savion Williams");
+        var loser = await AnalyzeAsync(comparison, "Jayden Reed");
+        Assert.True(winner.Detail.FinalScore > 0.15, winner.Detail.ToDiagnostics());
+        Assert.True(loser.Detail.FinalScore < -0.15, loser.Detail.ToDiagnostics());
+        Assert.True(loser.Detail.SemanticConfidence >= SentimentScoringPolicy.MinimumSemanticConfidence);
+        const string reverse = "Watson is a worse option than Golden.";
+        Assert.True((await AnalyzeAsync(reverse, "Christian Watson")).Detail.FinalScore < -0.15);
+        Assert.True((await AnalyzeAsync(reverse, "Matthew Golden")).Detail.FinalScore > 0.15);
+    }
+
+    [Fact]
+    public async Task LosingSnapsAndNegatedFitOverrideGoodInDirectAndInheritedReplies()
+    {
+        var snaps = await AnalyzeAsync("Which is good now, because I doubt Reed ever plays another snap for the Packers again.", "Jayden Reed");
+        var fit = await AnalyzeReplyAsync("Reed won't play another snap.",
+            "it’s tough but I just don’t think he was ever a good match there given his slot-only nature and refusal to play him out wide.\n\nWhich is so stark of a difference considering LaFleur basically requires WRs to play all positions", "Jayden Reed");
+        Assert.True(snaps.Detail.FinalScore < -0.15, snaps.Detail.ToDiagnostics());
+        Assert.True(fit.Detail.FinalScore < -0.15, fit.Detail.ToDiagnostics());
+        Assert.True((await AnalyzeAsync("Jayden Reed is a good fit here.", "Jayden Reed")).Detail.FinalScore > 0);
+    }
+
+    [Fact]
     public async Task BetterThanComparison_GivesDifferentDirectionToEachPlayer()
     {
         var golden = await AnalyzeAsync("Golden is better than Watson", "Matthew Golden");
@@ -1004,7 +1029,8 @@ public sealed class TargetSentimentSemanticsTests
             Player(36, "Marvin Harrison Jr.", "ARI", "WR", "MHJ", "Marvin Harrison", "Marvin Harrison Jr."),
             Player(37, "Ashton Jeanty", "LV", "RB", "Jeanty", "Ashton Jeanty"),
             Player(38, "DeVonta Smith", "PHI", "WR", "DeVonta", "Devonta", "DeVonta Smith"),
-            Player(39, "Josh Allen", "BUF", "QB", "Josh Allen")
+            Player(39, "Josh Allen", "BUF", "QB", "Josh Allen"),
+            Player(40, "Savion Williams", "GB", "WR", "Savion Williams")
         ];
     }
 

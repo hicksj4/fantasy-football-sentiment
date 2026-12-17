@@ -276,6 +276,16 @@ public sealed class FantasySentimentAnalyzer(IOptionsMonitor<SentimentLexiconOpt
             evidenceStrength,
             matches);
 
+        // A directional statement about this player carries more information than
+        // the bag of positive and negative words shared by the entire sentence.
+        if (target is not null && !targetText.Contains('?')
+            && DirectionalOpinion(normalizedText, target) is { } opinion)
+        {
+            finalScore = opinion.Score;
+            semanticConfidence = 0.85;
+            appliedRules.Add($"{opinion.Rule}={FormatSigned(finalScore)}");
+        }
+
         var positiveTerms = matches
             .Where(match => match.Score > 0)
             .Select(match => match.Text)
@@ -315,6 +325,44 @@ public sealed class FantasySentimentAnalyzer(IOptionsMonitor<SentimentLexiconOpt
             phrases,
             preparation.MatchedEmoji,
             appliedRules.Distinct(StringComparer.OrdinalIgnoreCase).ToList());
+    }
+
+    private static readonly Regex DirectComparison = new(
+        @"\b(?:is|was|looks|seems)\s+(?:a\s+)?(?:(?:much|far|way|clearly|significantly)\s+)?(?<quality>better|worse)" +
+        @"(?:\s+(?:fit|player|option|start|pick|receiver|runner|back|quarterback|qb|rb|wr|te|play|talent))?" +
+        @"(?:\s+and\s+(?:a\s+)?\k<quality>\s+(?:fit|player|option|start|pick|play|talent))?\s+than\s+",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private static (string Rule, double Score)? DirectionalOpinion(string text, PlayerMentionMatch target)
+    {
+        var alias = NormalizePhrase(target.MatchedAlias);
+        if (alias.Length == 0) return null;
+        // Use the actual alias span instead of all possible surnames. Only the
+        // two terms immediately adjoining a comparison receive its direction.
+        var subject = target.Length > 0 ? Regex.Escape(alias) : "(?:he|they)";
+        if (target.Length > 0)
+        {
+            foreach (Match comparison in DirectComparison.Matches(text))
+            {
+                var left = text[..comparison.Index].TrimEnd();
+                var right = text[(comparison.Index + comparison.Length)..];
+                if (Regex.IsMatch(left, @"\b(?:don't|dont|do not|doesn't|doesnt|never)\s+(?:think|believe)\b.{0,48}$"))
+                    continue;
+                var preferred = comparison.Groups["quality"].Value == "better" ? 1 : -1;
+                if (Regex.IsMatch(left, $@"\b{subject}$"))
+                    return ("comparisonSubject", 0.60 * preferred);
+                if (Regex.IsMatch(right, $@"^{subject}\b"))
+                    return ("comparisonObject", -0.60 * preferred);
+            }
+        }
+        if (Regex.IsMatch(text, $@"\b(?:i doubt|we doubt|doubt that|don'?t think|do not think)\s+{subject}\s+(?:will\s+)?(?:ever\s+)?(?:play|plays|see|sees|take|takes)\s+(?:another|a single|any more)\s+snaps?\b")
+            || Regex.IsMatch(text, $@"\b{subject}\s+(?:shouldn'?t|won'?t|should not|will not|will never|should never)\s+(?:ever\s+)?(?:play|see|take)\s+(?:another|a single|any more)\s+snaps?\b"))
+            return ("lostPlayingTime", -0.65);
+
+        if (Regex.IsMatch(text, $@"\b(?:don'?t|didn'?t|do not|did not)\s+(?:think|believe)\s+(?:that\s+)?{subject}\s+(?:is|was|has been)\s+(?:ever\s+)?(?:a\s+)?(?:good|great|right)\s+(?:fit|match)\b")
+            || Regex.IsMatch(text, $@"\b{subject}\s+(?:is|was|has been)\s+(?:not|never)\s+(?:a\s+)?(?:good|great|right)\s+(?:fit|match)\b"))
+            return ("negatedPlayerFit", -0.55);
+        return null;
     }
 
     private static double CalculateBaseBeforeQuestion(

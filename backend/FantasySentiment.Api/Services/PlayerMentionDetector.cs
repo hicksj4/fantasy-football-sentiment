@@ -28,6 +28,21 @@ public sealed class PlayerMentionDetector
         @"^(?:is|was|looks?|looked|has|had|will|should|can|could|needs?|throws?|throwing|played|playing|started|starting|cooked|bad|good|great|awful|solid|washed|stinks|ok(?:ay)?)\b",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
+    private static bool IsLikelySurname(string text, Match span)
+    {
+        // A full-name span has already won over this token. Accept a lone surname
+        // only with player language and never inside a probability construction.
+        if (!char.IsUpper(span.Value[0])) return false;
+        var before = text[..span.Index].TrimEnd();
+        var after = text[(span.Index + span.Length)..].TrimStart();
+        const RegexOptions flags = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+        if (Regex.IsMatch(before, @"\b(?:more|most|less|least|very|highly|quite|probably|will|would|could|seems?|is|was|are|were)$", flags)
+            || Regex.IsMatch(after, @"^(?:that|to|because|going|out|in)\b", flags)) return false;
+        return RiskyAliasFollowingContextRegex.IsMatch(after)
+            || Regex.IsMatch(after, @"^(?:caught|catches|scored|scores|dropped|targets?|td|touchdown|injured|hauled|went|got|['’]s)\b", flags)
+            || Regex.IsMatch(before, @"\b(?:start|sit|bench|drop|add|trade|for|to|from|targeting|te)$", flags);
+    }
+
     private static readonly Regex Word = new("[A-Za-z0-9]+", RegexOptions.Compiled);
     private static readonly Regex NextName = new(@"^\s+[A-Z][a-z]{2,}\b");
     private static readonly Regex PreviousName = new(@"\b[A-Z][a-z]{2,}\s+$");
@@ -72,6 +87,7 @@ public sealed class PlayerMentionDetector
             if (occupied.Any(m => span.Index < m.Index + m.Length && m.Index < span.Index + span.Length)) continue;
             occupied.Add(span);
             var alias = group.Alias;
+            if (alias.Equals("Likely", StringComparison.OrdinalIgnoreCase) && !IsLikelySurname(text, span)) continue;
             if (IsRiskySingleWordAlias(alias) && !HasRiskyAliasEvidence(text, span)) continue;
 
             var candidates = group.Players;

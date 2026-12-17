@@ -186,6 +186,22 @@ api.MapPost("/snapshots/{key}/process", async (
     }
 });
 
+api.MapPost("/snapshots/{key}/rescore", async (string key, NflSchedule schedule,
+    SnapshotProcessingService processor, SnapshotQueryService snapshots, CancellationToken cancellationToken) =>
+{
+    try
+    {
+        var week = NflWeek.Parse(key);
+        var slate = await schedule.LoadAsync(week, cancellationToken);
+        var result = await processor.RescoreAsync(slate, cancellationToken);
+        if (result is null)
+            return Results.Problem("A complete saved NFL week with matching game windows is required.", statusCode: 409);
+        return Results.Ok(await snapshots.GetSnapshotAsync(result.Key, cancellationToken));
+    }
+    catch (FileNotFoundException) { return Results.NotFound(); }
+    catch (BlueskyCollectionException ex) { return Results.Problem(ex.Message, statusCode: 502); }
+});
+
 api.MapGet("/snapshots/{key}/players", async (
     string key,
     string? sort,
@@ -205,11 +221,11 @@ api.MapGet("/snapshots/{key}/players", async (
         "most-discussed" or "mentions" => rows
             .OrderByDescending(row => row.Mentions)
             .ThenByDescending(row => row.ImpactScore),
-        "positive" => rows.Where(row => row.HasScoredSentiment && row.Sentiment > 0)
-            .OrderByDescending(row => row.Sentiment)
+        "positive" => rows.Where(row => row.RankingScore > 0)
+            .OrderByDescending(row => row.RankingScore)
             .ThenByDescending(row => row.ScoredMentionCount).ThenBy(row => row.Name),
-        "negative" => rows.Where(row => row.HasScoredSentiment && row.Sentiment < 0)
-            .OrderBy(row => row.Sentiment)
+        "negative" => rows.Where(row => row.RankingScore < 0)
+            .OrderBy(row => row.RankingScore)
             .ThenByDescending(row => row.ScoredMentionCount).ThenBy(row => row.Name),
         _ => rows
             .OrderByDescending(row => row.ImpactScore)
